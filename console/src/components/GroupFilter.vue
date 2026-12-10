@@ -5,7 +5,17 @@ import { ALL_GROUPS, UNGROUPED, useGroupSelection } from "@/composables/useGroup
 import { QK_PHOTO_GROUPS, useGroupsFetch } from "@/composables/useGroupsFetch";
 import { QK_PHOTOS } from "@/composables/usePhotosFetch";
 import { QK_PHOTO_TAGS } from "@/composables/usePhotoTags";
-import { Dialog, IconAddCircle, IconMore, Toast, VDropdown, VDropdownItem, VStatusDot } from "@halo-dev/components";
+import {
+  Dialog,
+  IconAddCircle,
+  IconMore,
+  Toast,
+  VButton,
+  VCard,
+  VDropdown,
+  VDropdownItem,
+  VStatusDot,
+} from "@halo-dev/components";
 import { utils } from "@halo-dev/ui-shared";
 import { useQueryClient } from "@tanstack/vue-query";
 import { defineAsyncComponent, ref } from "vue";
@@ -62,7 +72,7 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
 };
 </script>
 <template>
-  <div class=":uno: mb-4 px-4 py-3 rounded-md bg-surface">
+  <VCard variant="soft">
     <div class=":uno: flex flex-wrap gap-2 min-h-10 items-center">
       <GroupFilterItem
         :selected="selectedGroup === ALL_GROUPS"
@@ -118,16 +128,21 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
           </template>
         </VDropdown>
       </GroupFilterItem>
-      <button
+      <VButton
         v-if="utils.permission.has(['plugin:photos:manage'])"
-        class=":uno: text-sm text-foreground-muted font-medium px-2.5 py-1.5 border border-border-strong rounded-md border-dashed bg-surface inline-flex gap-1.5 min-h-9 cursor-pointer transition-all items-center hover:text-foreground-secondary hover:border-foreground-subtle"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        class=":uno: border-dashed"
         @click="creationModalVisible = true"
       >
-        <IconAddCircle class=":uno: h-4 w-4" />
+        <template #icon>
+          <IconAddCircle />
+        </template>
         新建分组
-      </button>
+      </VButton>
     </div>
-  </div>
+  </VCard>
 
   <GroupEditingModal
     v-if="editingModalVisible && updateGroup"
