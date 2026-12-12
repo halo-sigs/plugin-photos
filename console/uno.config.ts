@@ -13,6 +13,7 @@ const wind4 = presetWind4({
   preflights: {
     reset: false,
   },
+  variablePrefix: "plugin-photos-",
 });
 
 // Vue scoped mode also scopes theme preflights, which breaks their :root
@@ -29,7 +30,8 @@ for (const preflight of wind4.preflights ?? []) {
 export default defineConfig({
   presets: [wind4, haloDesignTokens],
   outputToCssLayers: {
-    cssLayerName: (layer) => (layer === "default" ? "plugin-photos.utilities" : `plugin-photos.${layer}`),
+    cssLayerName: (layer) =>
+      layer === "default" ? "halo-plugins.plugin-photos.utilities" : `halo-plugins.plugin-photos.${layer}`,
   },
   transformers: [transformerCompileClass()],
 });
