@@ -51,10 +51,10 @@ function onPluginDetailModalClose() {
           <VAlert
             title="提示"
             description="当前没有配置附件存储策略，请先在插件设置中配置，推荐使用一个全新的附件存储策略，专门用于存储图库上传的图片。"
-            type="warning"
+            color="warning"
           >
             <template #actions>
-              <VButton type="secondary" size="sm" @click="pluginDetailModalVisible = true"> 配置 </VButton>
+              <VButton color="neutral" size="sm" @click="pluginDetailModalVisible = true"> 配置 </VButton>
             </template>
           </VAlert>
         </div>

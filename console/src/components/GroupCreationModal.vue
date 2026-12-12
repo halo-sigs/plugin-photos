@@ -54,7 +54,7 @@ function onSubmit(data: PhotoGroupFormState) {
     <template #footer>
       <VSpace>
         <!-- @vue-ignore -->
-        <VButton type="secondary" :loading="isPending" @click="$formkit.submit('photo-group-form')">创建</VButton>
+        <VButton color="primary" :loading="isPending" @click="$formkit.submit('photo-group-form')">创建</VButton>
         <VButton @click="modal?.close()">关闭</VButton>
       </VSpace>
     </template>

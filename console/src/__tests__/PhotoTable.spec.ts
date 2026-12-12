@@ -2,12 +2,12 @@ import PhotoTable from "@/components/PhotoTable.vue";
 import { utils } from "@halo-dev/ui-shared";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { photos, vueQuery } from "./fixtures";
+import { formKit, photos, vueQuery } from "./fixtures";
 
 function mountTable(informationOnly = true) {
   return mount(PhotoTable, {
     props: { photos, isSelected: () => false, informationOnly },
-    global: { plugins: [vueQuery()] },
+    global: { plugins: [vueQuery(), formKit] },
   });
 }
 

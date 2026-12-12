@@ -27,17 +27,22 @@ import {
   VDropdown,
   VDropdownItem,
   VEmpty,
+  VFilterDropdown,
+  VListToolbar,
   VLoading,
   VPageHeader,
+  VPageShell,
   VPagination,
+  VSegmentedControl,
   VSpace,
+  VSwitch,
 } from "@halo-dev/components";
 import { utils } from "@halo-dev/ui-shared";
 import { useQueryClient } from "@tanstack/vue-query";
 import { useLocalStorage } from "@vueuse/core";
 import { useRouteQuery } from "@vueuse/router";
 import { cloneDeep } from "es-toolkit";
-import { computed, defineAsyncComponent, ref, shallowRef, watch } from "vue";
+import { computed, defineAsyncComponent, markRaw, ref, shallowRef, watch } from "vue";
 import RiImage2Line from "~icons/ri/image-2-line";
 
 const queryClient = useQueryClient();
@@ -55,18 +60,18 @@ const { selectedGroup, resolveGroupForWrite } = useGroupSelection();
 
 const viewModes = [
   {
-    name: "grid",
-    icon: IconGrid,
-    tooltip: "网格视图",
+    value: "grid",
+    icon: markRaw(IconGrid),
+    ariaLabel: "网格视图",
   },
   {
-    name: "list",
-    icon: IconList,
-    tooltip: "列表视图",
+    value: "list",
+    icon: markRaw(IconList),
+    ariaLabel: "列表视图",
   },
 ];
 
-const viewMode = useLocalStorage<string>("plugin:photos:viewMode", "grid");
+const viewMode = useLocalStorage<"grid" | "list">("plugin:photos:viewMode", "grid");
 const { informationOnly } = usePhotoPreferences();
 const showTable = computed(() => informationOnly.value || viewMode.value === "list");
 
@@ -79,7 +84,6 @@ const size = useRouteQuery<number>("size", 60);
 const keyword = useRouteQuery<string>("keyword", "");
 const tagFilter = useRouteQuery<string | undefined>("tag");
 const sortOptions = [
-  { label: "默认", value: undefined },
   { label: "拍摄时间（新→旧）", value: "exif.dateTimeOriginal,desc" },
   { label: "拍摄时间（旧→新）", value: "exif.dateTimeOriginal,asc" },
   { label: "创建时间（新→旧）", value: "metadata.creationTimestamp,desc" },
@@ -87,6 +91,20 @@ const sortOptions = [
 ];
 
 const selectedSort = useRouteQuery<string | undefined>("sort", undefined);
+
+const tagFilterValue = computed({
+  get: () => tagFilter.value,
+  set: (value: string | number | boolean | undefined) => {
+    tagFilter.value = typeof value === "string" ? value : undefined;
+  },
+});
+
+const selectedSortValue = computed({
+  get: () => selectedSort.value,
+  set: (value: string | number | boolean | undefined) => {
+    selectedSort.value = typeof value === "string" ? value : undefined;
+  },
+});
 
 // ==================== Modals & dialogs ====================
 const selectedPhoto = shallowRef<Photo | undefined>();
@@ -111,7 +129,7 @@ const {
 });
 
 // ==================== Selection ====================
-const { selectedPhotos, selectedCount, checkedAll, isSelected, toggle, setAll, clear } = usePhotoSelection(
+const { selectedPhotos, selectedCount, isSelected, toggle, setAll, clear } = usePhotoSelection(
   computed(() => photos.value?.items || []),
 );
 
@@ -250,16 +268,8 @@ const handleBatchReextractExif = async () => {
   }
 };
 
-const handleCheckAllChange = (e: Event) => {
-  const { checked } = e.target as HTMLInputElement;
-  setAll(checked);
-};
-
-const hasFilters = computed(() => {
-  return tagFilter.value || selectedSort.value || keyword.value;
-});
-
 function handleClearFilters() {
+  keyword.value = "";
   tagFilter.value = "";
   selectedSort.value = undefined;
 }
@@ -312,40 +322,45 @@ function onUploadModalClose() {
 </script>
 
 <template>
-  <VPageHeader title="图库">
-    <template #icon>
-      <RiImage2Line />
-    </template>
-    <template #actions>
-      <VButton @click="handleRouteToFront" size="sm" ghost>
+  <VPageShell>
+    <template #header>
+      <VPageHeader title="图库">
         <template #icon>
-          <IconExternalLinkLine class=":uno: size-full" />
+          <RiImage2Line />
         </template>
-        跳转到前台
-      </VButton>
+        <template #actions>
+          <VButton variant="ghost" size="sm" @click="handleRouteToFront">
+            <template #icon>
+              <IconExternalLinkLine />
+            </template>
+            跳转到前台
+          </VButton>
+        </template>
+      </VPageHeader>
     </template>
-  </VPageHeader>
 
-  <div class=":uno: m-0 md:m-4">
-    <GroupFilter />
+    <div class=":uno: flex flex-col gap-4">
+      <GroupFilter />
 
-    <VCard :body-class="['!p-0']">
-      <template #header>
-        <div class=":uno: px-4 py-3 bg-surface-subtle w-full block">
-          <div class=":uno: flex flex-col flex-wrap gap-4 items-start relative sm:flex-row sm:items-center">
-            <div v-if="utils.permission.has(['plugin:photos:manage'])" class=":uno: hidden items-center sm:flex">
-              <input
-                v-model="checkedAll"
-                :disabled="!photos?.items?.length || isBatchOperating"
-                type="checkbox"
-                @change="handleCheckAllChange"
-              />
-            </div>
-            <div class=":uno: flex flex-1 w-full items-center sm:w-auto">
-              <SearchInput v-if="selectedCount === 0" v-model="keyword" />
-              <VSpace v-else>
+      <VCard flush>
+        <template #toolbar>
+          <VListToolbar
+            :selectable="utils.permission.has(['plugin:photos:manage'])"
+            :selected-count="selectedCount"
+            :item-count="photos?.items?.length || 0"
+            :refreshing="isFetching"
+            @select-all-change="setAll"
+            @refresh="refetch()"
+            @clear-filters="handleClearFilters"
+          >
+            <template #search>
+              <SearchInput v-model="keyword" />
+            </template>
+
+            <template #batchActions>
+              <div class=":uno: flex flex-wrap gap-2 items-center">
                 <VDropdown>
-                  <VButton type="danger" :disabled="isBatchOperating"> 删除 </VButton>
+                  <VButton color="danger" :disabled="isBatchOperating"> 删除 </VButton>
                   <template #popper>
                     <VDropdownItem type="danger" @click="handleDeleteInBatch(false)"> 仅删除图片 </VDropdownItem>
                     <VDropdownItem type="danger" @click="handleDeleteInBatch(true)"> 删除图片及附件 </VDropdownItem>
@@ -379,7 +394,7 @@ function onUploadModalClose() {
                         :options="tagOptions"
                         placeholder="输入标签"
                       />
-                      <VButton type="secondary" class=":uno: mt-2 w-full" @click="handleBatchAddTags">
+                      <VButton color="primary" class=":uno: mt-2 w-full" @click="handleBatchAddTags">
                         确认添加
                       </VButton>
                     </div>
@@ -387,63 +402,54 @@ function onUploadModalClose() {
                 </VDropdown>
                 <VButton :disabled="isBatchOperating" @click="handleBatchReextractExif"> 重新读取 EXIF </VButton>
                 <VButton :disabled="isBatchOperating" @click="clear()"> 取消选择 </VButton>
-              </VSpace>
-            </div>
-            <VSpace spacing="lg" class=":uno: flex-wrap">
-              <FilterCleanButton v-if="hasFilters" @click="handleClearFilters" />
-              <FilterDropdown
-                v-model="tagFilter"
+              </div>
+            </template>
+
+            <template #filters>
+              <VFilterDropdown
+                v-model="tagFilterValue"
                 label="标签"
-                :items="[
-                  {
-                    label: '全部',
-                  },
-                  ...tagOptions,
-                ]"
+                show-clear-option
+                clear-label="全部"
+                :options="tagOptions"
               />
-              <FilterDropdown v-model="selectedSort" label="排序" :items="sortOptions" />
-              <label
-                v-tooltip="'不自动加载图片，点击预览时加载'"
-                class=":uno: text-sm text-foreground-secondary flex gap-2 cursor-pointer whitespace-nowrap items-center"
-              >
-                <input
-                  v-model="informationOnly"
-                  type="checkbox"
-                  class=":uno: border-border-strong rounded h-4 w-4 cursor-pointer"
+              <VFilterDropdown
+                v-model="selectedSortValue"
+                label="排序"
+                show-clear-option
+                clear-label="默认"
+                :options="sortOptions"
+              />
+            </template>
+
+            <template #actions>
+              <VSpace spacing="sm" class=":uno: flex-wrap">
+                <VSegmentedControl
+                  v-if="!informationOnly"
+                  v-model="viewMode"
+                  aria-label="视图模式"
+                  :options="viewModes"
+                  size="sm"
                 />
-                仅显示信息
-              </label>
-              <div v-if="!informationOnly" class=":uno: flex flex-row gap-2">
-                <div
-                  v-for="(item, index) in viewModes"
-                  :key="index"
-                  v-tooltip="`${item.tooltip}`"
-                  :class="{
-                    ':uno: bg-surface-selected font-bold text-foreground': viewMode === item.name,
-                  }"
-                  class=":uno: p-1 rounded cursor-pointer hover:bg-surface-hover"
-                  @click="viewMode = item.name"
+                <VSwitch
+                  v-model="informationOnly"
+                  v-tooltip="'不自动加载图片，点击预览时加载'"
+                  aria-label="仅显示信息"
                 >
-                  <component :is="item.icon" class=":uno: h-4 w-4" />
-                </div>
-              </div>
-              <div class=":uno: flex flex-row gap-2">
-                <button
-                  @click="refetch()"
-                  class=":uno: group p-1 rounded cursor-pointer hover:bg-surface-hover"
-                  v-tooltip="'刷新'"
-                >
-                  <IconRefreshLine
-                    :class="{ ':uno: animate-spin text-foreground': isFetching }"
-                    class=":uno: text-foreground-secondary h-4 w-4 group-hover:text-foreground"
-                  />
-                </button>
-              </div>
-              <AddButton :default-group="resolveGroupForWrite(selectedGroup)" />
-            </VSpace>
-          </div>
-        </div>
-      </template>
+                  <template #label>
+                    <span class=":uno: hidden md:inline">仅显示信息</span>
+                  </template>
+                </VSwitch>
+                <VButton variant="ghost" size="sm" label="刷新" :loading="isFetching" @click="refetch()">
+                  <template #icon>
+                    <IconRefreshLine />
+                  </template>
+                </VButton>
+                <AddButton :default-group="resolveGroupForWrite(selectedGroup)" />
+              </VSpace>
+            </template>
+          </VListToolbar>
+        </template>
       <!-- Content -->
       <VLoading v-if="isLoading" class=":uno: py-16" />
 
@@ -458,7 +464,7 @@ function onUploadModalClose() {
                 <VButton @click="refetch">刷新</VButton>
                 <VButton
                   v-if="utils.permission.has(['plugin:photos:manage'])"
-                  type="primary"
+                  color="primary"
                   @click="uploadModal = true"
                 >
                   <template #icon>
@@ -472,7 +478,7 @@ function onUploadModalClose() {
         </div>
       </Transition>
 
-      <div v-else class=":uno: p-4" :class="showTable ? ':uno: !p-0' : ''">
+      <div v-else :class="showTable ? '' : ':uno: p-4'">
         <div
           v-if="!showTable"
           class=":uno: gap-3 grid grid-cols-2 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
@@ -507,8 +513,9 @@ function onUploadModalClose() {
           :size-options="[30, 60, 120, 240]"
         />
       </template>
-    </VCard>
-  </div>
+      </VCard>
+    </div>
+  </VPageShell>
 
   <PhotoPreviewModal
     v-if="previewPhoto"
