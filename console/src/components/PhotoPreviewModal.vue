@@ -23,7 +23,7 @@ watch(
 
 <template>
   <VModal :title="title || '图片预览'" :width="1000" @close="emit('close')">
-    <p v-if="failed" class=":uno: py-10 text-center text-sm text-gray-500">图片加载失败，请检查图片地址后重试。</p>
+    <p v-if="failed" class=":uno: text-sm text-foreground-muted py-10 text-center">图片加载失败，请检查图片地址后重试。</p>
     <img
       v-else
       :key="url"
