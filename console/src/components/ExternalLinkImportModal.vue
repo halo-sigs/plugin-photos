@@ -119,7 +119,7 @@ async function onSubmit() {
 
     <template #footer>
       <VSpace>
-        <VButton type="secondary" :loading="isSubmitting" @click="onSubmit">添加</VButton>
+        <VButton color="primary" :loading="isSubmitting" @click="onSubmit">添加</VButton>
         <VButton @click="modal?.close()">关闭</VButton>
       </VSpace>
     </template>

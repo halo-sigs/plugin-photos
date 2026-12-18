@@ -117,7 +117,14 @@ function onSubmit(data: PhotoFormState) {
     <template #footer>
       <VSpace>
         <!-- @vue-ignore -->
-        <VButton v-if="utils.permission.has(['plugin:photos:manage'])" :loading="isPending" type="secondary" @click="$formkit.submit('photo-form')">保存</VButton>
+        <VButton
+          v-if="utils.permission.has(['plugin:photos:manage'])"
+          :loading="isPending"
+          color="primary"
+          @click="$formkit.submit('photo-form')"
+        >
+          保存
+        </VButton>
         <VButton @click="modal?.close()">取消</VButton>
       </VSpace>
     </template>
