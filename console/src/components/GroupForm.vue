@@ -37,10 +37,10 @@ async function onSubmit({ displayName, priority }: { displayName: string; priori
 </script>
 <template>
   <FormKit id="photo-group-form" name="photo-group-form" type="form" @submit="onSubmit">
-    <div class=":uno: grid gap-4 md:grid-cols-4 md:gap-6">
+    <div class=":uno: gap-4 grid md:gap-6 md:grid-cols-4">
       <div class=":uno: md:col-span-1">
-        <div class=":uno: sticky top-0">
-          <span class=":uno: text-base text-gray-900 font-medium"> 常规 </span>
+        <div class=":uno: top-0 sticky">
+          <span class=":uno: text-base text-foreground font-medium"> 常规 </span>
         </div>
       </div>
       <div class=":uno: md:col-span-3">
@@ -64,12 +64,12 @@ async function onSubmit({ displayName, priority }: { displayName: string; priori
     </div>
   </FormKit>
   <div class=":uno: py-5">
-    <div class=":uno: border-t border-gray-200"></div>
+    <div class=":uno: border-t border-border"></div>
   </div>
-  <div class=":uno: grid gap-4 md:grid-cols-4 md:gap-6">
+  <div class=":uno: gap-4 grid md:gap-6 md:grid-cols-4">
     <div class=":uno: md:col-span-1">
-      <div class=":uno: sticky top-0">
-        <span class=":uno: text-base text-gray-900 font-medium">元数据</span>
+      <div class=":uno: top-0 sticky">
+        <span class=":uno: text-base text-foreground font-medium">元数据</span>
       </div>
     </div>
     <div class=":uno: md:col-span-3">

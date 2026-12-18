@@ -19,23 +19,24 @@
   },
   "dependencies": {
     "@halo-dev/api-client": "^2.26.0",
-    "@halo-dev/components": "^2.26.0",
+    "@halo-dev/components": "https://pkg.pr.new/halo-dev/halo/@halo-dev/components@f8471ae",
+    "@halo-dev/design-tokens": "https://pkg.pr.new/halo-dev/halo/@halo-dev/design-tokens@f8471ae",
     "@halo-dev/ui-shared": "^2.26.0",
     "@tanstack/vue-query": "^4.44.0",
     "@vueuse/core": "^10.11.1",
     "@vueuse/router": "^10.11.1",
     "axios": "^1.16.0",
     "es-toolkit": "^1.46.1",
-    "vue": "^3.5.33"
+    "vue": "3.5.41"
   },
   "devDependencies": {
     "@formkit/vue": "^2.1.2",
-    "@halo-dev/ui-plugin-bundler-kit": "^2.26.0",
+    "@halo-dev/ui-plugin-bundler-kit": "https://pkg.pr.new/halo-dev/halo/@halo-dev/ui-plugin-bundler-kit@f8471ae",
     "@iconify-json/ri": "^1.2.10",
     "@types/node": "^24.12.2",
     "@unocss/eslint-config": "^66.6.8",
     "@vitejs/plugin-vue": "^6.0.8",
-    "@vue/compiler-sfc": "^3.5.33",
+    "@vue/compiler-sfc": "3.5.41",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.7.0",
     "@vue/test-utils": "^2.5.0",
@@ -50,7 +51,7 @@
     "unplugin-icons": "^23.0.1",
     "vite": "^8.2.1",
     "vitest": "^4.1.11",
-    "vue-router": "5.2.0",
+    "vue-router": "5.6.1",
     "vue-tsc": "^3.2.7"
   },
   "packageManager": "pnpm@10.33.2"

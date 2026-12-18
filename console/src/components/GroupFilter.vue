@@ -62,8 +62,8 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
 };
 </script>
 <template>
-  <div class=":uno: mb-4 rounded-md bg-white px-4 py-3">
-    <div class=":uno: min-h-10 flex flex-wrap items-center gap-2">
+  <div class=":uno: mb-4 px-4 py-3 rounded-md bg-surface">
+    <div class=":uno: flex flex-wrap gap-2 min-h-10 items-center">
       <GroupFilterItem
         :selected="selectedGroup === ALL_GROUPS"
         displayName="全部分组"
@@ -85,16 +85,18 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
       >
         <span
           :class="
-            selectedGroup === group.metadata.name ? ':uno: bg-white text-primary' : ':uno: bg-gray-100 text-gray-500'
+            selectedGroup === group.metadata.name
+              ? ':uno: bg-surface text-primary'
+              : ':uno: bg-surface-muted text-foreground-muted'
           "
-          class=":uno: rounded px-1.5 py-0.5 text-xs leading-none"
+          class=":uno: text-xs leading-none px-1.5 py-0.5 rounded"
         >
           {{ group.status?.photoCount || 0 }}
         </span>
         <VStatusDot v-if="group.metadata.deletionTimestamp" class=":uno: ml-0.5" state="warning" animate />
         <VDropdown v-else-if="utils.permission.has(['plugin:photos:manage'])">
           <IconMore
-            class=":uno: ml-0.5 h-4 w-4 rounded text-gray-400 opacity-60 transition-opacity hover:bg-gray-100 hover:text-gray-600 hover:opacity-100"
+            class=":uno: text-foreground-subtle ml-0.5 rounded opacity-60 h-4 w-4 transition-opacity hover:text-foreground-secondary hover:bg-surface-muted hover:opacity-100"
             @click.stop
           />
           <template #popper>
@@ -118,7 +120,7 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
       </GroupFilterItem>
       <button
         v-if="utils.permission.has(['plugin:photos:manage'])"
-        class=":uno: min-h-9 inline-flex cursor-pointer items-center gap-1.5 border border-gray-300 rounded-md border-dashed bg-white px-2.5 py-1.5 text-sm text-gray-500 font-medium transition-all hover:border-gray-400 hover:text-gray-700"
+        class=":uno: text-sm text-foreground-muted font-medium px-2.5 py-1.5 border border-border-strong rounded-md border-dashed bg-surface inline-flex gap-1.5 min-h-9 cursor-pointer transition-all items-center hover:text-foreground-secondary hover:border-foreground-subtle"
         @click="creationModalVisible = true"
       >
         <IconAddCircle class=":uno: h-4 w-4" />

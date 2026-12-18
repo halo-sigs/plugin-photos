@@ -331,8 +331,8 @@ function onUploadModalClose() {
 
     <VCard :body-class="['!p-0']">
       <template #header>
-        <div class=":uno: block w-full bg-gray-50 px-4 py-3">
-          <div class=":uno: relative flex flex-col flex-wrap items-start gap-4 sm:flex-row sm:items-center">
+        <div class=":uno: px-4 py-3 bg-surface-subtle w-full block">
+          <div class=":uno: flex flex-col flex-wrap gap-4 items-start relative sm:flex-row sm:items-center">
             <div v-if="utils.permission.has(['plugin:photos:manage'])" class=":uno: hidden items-center sm:flex">
               <input
                 v-model="checkedAll"
@@ -341,7 +341,7 @@ function onUploadModalClose() {
                 @change="handleCheckAllChange"
               />
             </div>
-            <div class=":uno: w-full flex flex-1 items-center sm:w-auto">
+            <div class=":uno: flex flex-1 w-full items-center sm:w-auto">
               <SearchInput v-if="selectedCount === 0" v-model="keyword" />
               <VSpace v-else>
                 <VDropdown>
@@ -369,7 +369,7 @@ function onUploadModalClose() {
                 <VDropdown>
                   <VButton :disabled="isBatchOperating"> 添加标签 </VButton>
                   <template #popper>
-                    <div class=":uno: min-w-[200px] p-2">
+                    <div class=":uno: p-2 min-w-[200px]">
                       <FormKit
                         v-model="batchTags"
                         type="select"
@@ -404,12 +404,12 @@ function onUploadModalClose() {
               <FilterDropdown v-model="selectedSort" label="排序" :items="sortOptions" />
               <label
                 v-tooltip="'不自动加载图片，点击预览时加载'"
-                class=":uno: flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-gray-600"
+                class=":uno: text-sm text-foreground-secondary flex gap-2 cursor-pointer whitespace-nowrap items-center"
               >
                 <input
                   v-model="informationOnly"
                   type="checkbox"
-                  class=":uno: h-4 w-4 cursor-pointer border-gray-300 rounded"
+                  class=":uno: border-border-strong rounded h-4 w-4 cursor-pointer"
                 />
                 仅显示信息
               </label>
@@ -419,9 +419,9 @@ function onUploadModalClose() {
                   :key="index"
                   v-tooltip="`${item.tooltip}`"
                   :class="{
-                    ':uno: bg-gray-200 font-bold text-black': viewMode === item.name,
+                    ':uno: bg-surface-selected font-bold text-foreground': viewMode === item.name,
                   }"
-                  class=":uno: cursor-pointer rounded p-1 hover:bg-gray-200"
+                  class=":uno: p-1 rounded cursor-pointer hover:bg-surface-hover"
                   @click="viewMode = item.name"
                 >
                   <component :is="item.icon" class=":uno: h-4 w-4" />
@@ -430,12 +430,12 @@ function onUploadModalClose() {
               <div class=":uno: flex flex-row gap-2">
                 <button
                   @click="refetch()"
-                  class=":uno: group cursor-pointer rounded p-1 hover:bg-gray-200"
+                  class=":uno: group p-1 rounded cursor-pointer hover:bg-surface-hover"
                   v-tooltip="'刷新'"
                 >
                   <IconRefreshLine
-                    :class="{ ':uno: animate-spin text-gray-900': isFetching }"
-                    class=":uno: h-4 w-4 text-gray-600 group-hover:text-gray-900"
+                    :class="{ ':uno: animate-spin text-foreground': isFetching }"
+                    class=":uno: text-foreground-secondary h-4 w-4 group-hover:text-foreground"
                   />
                 </button>
               </div>
@@ -448,7 +448,7 @@ function onUploadModalClose() {
       <VLoading v-if="isLoading" class=":uno: py-16" />
 
       <Transition v-else-if="!photos?.items?.length" appear name="fade">
-        <div class=":uno: min-h-[420px] flex items-center justify-center px-4">
+        <div class=":uno: px-4 flex min-h-[420px] items-center justify-center">
           <VEmpty
             :message="hasActiveFilters ? '没有符合当前筛选条件的图片。' : `当前分组「${currentGroupName}」还没有图片。`"
             title="当前没有图片"
@@ -475,7 +475,7 @@ function onUploadModalClose() {
       <div v-else class=":uno: p-4" :class="showTable ? ':uno: !p-0' : ''">
         <div
           v-if="!showTable"
-          class=":uno: grid grid-cols-2 gap-3 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
+          class=":uno: gap-3 grid grid-cols-2 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
         >
           <PhotoGridItem
             v-for="photo in photos.items"
