@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id "io.freefair.lombok" version "9.2.0"
-    id "run.halo.plugin.devtools" version "0.6.2"
+    id "run.halo.plugin.devtools" version "0.9.0"
 }
 
 group 'run.halo.photos'
@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    implementation platform('run.halo.tools.platform:plugin:2.24.0')
+    implementation platform('run.halo.tools.platform:plugin:2.28.0')
     compileOnly 'run.halo.app:api'
     implementation 'com.drewnoakes:metadata-extractor:2.19.0'
 
@@ -52,12 +52,13 @@ tasks.named('generatePluginComponentsIdx') {
 
 halo {
     imageName = 'halohub/halo'
-    version = '2.28.0-beta.4'
+    version = '2.28.0'
     debug = true
 }
 
 haloPlugin {
     openApi {
+        useExistingServer = true
         outputDir = file("$rootDir/api-docs/openapi/v3_0")
         groupingRules {
             photosApi {

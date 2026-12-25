@@ -2,11 +2,11 @@
   "openapi" : "3.0.1",
   "info" : {
     "title" : "Halo",
-    "version" : "2.24.1"
+    "version" : "2.28.0"
   },
   "servers" : [ {
-    "url" : "http://localhost:52820",
-    "description" : "Generated server url"
+    "description" : "Generated server url",
+    "url" : "http://localhost:8090"
   } ],
   "security" : [ {
     "basicAuth" : [ ],
@@ -17,6 +17,15 @@
       "get" : {
         "description" : "List all photo groups sorted by priority.",
         "operationId" : "queryPhotoGroups",
+        "parameters" : [ {
+          "description" : "BCP 47 content language tag.",
+          "in" : "query",
+          "name" : "language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "default" : {
             "content" : {
@@ -110,6 +119,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "BCP 47 content language tag.",
+          "in" : "query",
+          "name" : "language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "default" : {
@@ -138,6 +155,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "BCP 47 content language tag.",
+          "in" : "query",
+          "name" : "language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "default" : {
@@ -162,6 +187,14 @@
           "description" : "Optional case-insensitive tag name filter",
           "in" : "query",
           "name" : "name",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "BCP 47 content language tag.",
+          "in" : "query",
+          "name" : "language",
+          "required" : false,
           "schema" : {
             "type" : "string"
           }
@@ -887,7 +920,6 @@
   "components" : {
     "schemas" : {
       "AddOperation" : {
-        "required" : [ "op", "path", "value" ],
         "type" : "object",
         "properties" : {
           "op" : {
@@ -895,41 +927,40 @@
             "enum" : [ "add" ]
           },
           "path" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           },
           "value" : {
             "description" : "Value can be any JSON value"
           }
-        }
+        },
+        "required" : [ "op", "path", "value" ]
       },
       "CopyOperation" : {
-        "required" : [ "op", "from", "path" ],
         "type" : "object",
         "properties" : {
           "from" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           },
           "op" : {
             "type" : "string",
             "enum" : [ "copy" ]
           },
           "path" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           }
-        }
+        },
+        "required" : [ "from", "op", "path" ]
       },
       "JsonPatch" : {
-        "minItems" : 1,
-        "uniqueItems" : true,
         "type" : "array",
         "description" : "JSON schema for JSONPatch operations",
         "items" : {
@@ -946,11 +977,13 @@
           }, {
             "$ref" : "#/components/schemas/CopyOperation"
           } ]
-        }
+        },
+        "minItems" : 1,
+        "uniqueItems" : true
       },
       "Metadata" : {
-        "required" : [ "name" ],
         "type" : "object",
+        "description" : "Metadata of Extension.",
         "properties" : {
           "annotations" : {
             "type" : "object",
@@ -961,24 +994,24 @@
           },
           "creationTimestamp" : {
             "type" : "string",
-            "description" : "Creation timestamp of the Extension.",
             "format" : "date-time",
+            "description" : "Creation timestamp of the Extension.",
             "nullable" : true
           },
           "deletionTimestamp" : {
             "type" : "string",
-            "description" : "Deletion timestamp of the Extension.",
             "format" : "date-time",
+            "description" : "Deletion timestamp of the Extension.",
             "nullable" : true
           },
           "finalizers" : {
-            "uniqueItems" : true,
             "type" : "array",
-            "nullable" : true,
             "items" : {
               "type" : "string",
               "nullable" : true
-            }
+            },
+            "nullable" : true,
+            "uniqueItems" : true
           },
           "generateName" : {
             "type" : "string",
@@ -997,37 +1030,36 @@
           },
           "version" : {
             "type" : "integer",
-            "description" : "Current version of the Extension. It will be bumped up every update.",
             "format" : "int64",
+            "description" : "Current version of the Extension. It will be bumped up every update.",
             "nullable" : true
           }
         },
-        "description" : "Metadata of Extension."
+        "required" : [ "name" ]
       },
       "MoveOperation" : {
-        "required" : [ "op", "from", "path" ],
         "type" : "object",
         "properties" : {
           "from" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           },
           "op" : {
             "type" : "string",
             "enum" : [ "move" ]
           },
           "path" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           }
-        }
+        },
+        "required" : [ "from", "op", "path" ]
       },
       "Photo" : {
-        "required" : [ "apiVersion", "kind", "metadata", "spec" ],
         "type" : "object",
         "properties" : {
           "apiVersion" : {
@@ -1045,78 +1077,81 @@
           "spec" : {
             "$ref" : "#/components/schemas/PhotoSpec"
           }
-        }
+        },
+        "required" : [ "apiVersion", "kind", "metadata", "spec" ]
       },
       "PhotoExif" : {
         "type" : "object",
+        "description" : "EXIF metadata extracted from the image file",
         "properties" : {
           "dateTimeOriginal" : {
             "type" : "string",
-            "description" : "Original capture time from EXIF DateTimeOriginal",
-            "format" : "date-time"
+            "format" : "date-time",
+            "description" : "Original capture time from EXIF DateTimeOriginal"
           },
           "exposureMode" : {
             "type" : "integer",
-            "description" : "Exposure mode",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Exposure mode"
           },
           "exposureProgram" : {
             "type" : "integer",
-            "description" : "Exposure program",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Exposure program"
           },
           "exposureTime" : {
             "type" : "string",
             "description" : "Exposure time as a fraction string, e.g. '1/125'"
           },
+          "fNumber" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Aperture f-number, e.g. 2.8"
+          },
           "flash" : {
             "type" : "integer",
-            "description" : "Flash firing status (EXIF flash tag value)",
-            "format" : "int32"
-          },
-          "fnumber" : {
-            "type" : "number",
-            "format" : "double"
+            "format" : "int32",
+            "description" : "Flash firing status (EXIF flash tag value)"
           },
           "focalLength" : {
             "type" : "number",
-            "description" : "Focal length in millimetres",
-            "format" : "double"
+            "format" : "double",
+            "description" : "Focal length in millimetres"
           },
           "focalLengthIn35mm" : {
             "type" : "integer",
-            "description" : "Focal length in 35 mm equivalent",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Focal length in 35 mm equivalent"
           },
           "gpsAltitude" : {
             "type" : "number",
-            "description" : "GPS altitude in metres",
-            "format" : "double"
+            "format" : "double",
+            "description" : "GPS altitude in metres"
           },
           "gpsLatitude" : {
             "type" : "number",
-            "description" : "GPS latitude in decimal degrees",
-            "format" : "double"
+            "format" : "double",
+            "description" : "GPS latitude in decimal degrees"
           },
           "gpsLongitude" : {
             "type" : "number",
-            "description" : "GPS longitude in decimal degrees",
-            "format" : "double"
+            "format" : "double",
+            "description" : "GPS longitude in decimal degrees"
           },
           "imageHeight" : {
             "type" : "integer",
-            "description" : "Image height in pixels",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Image height in pixels"
           },
           "imageWidth" : {
             "type" : "integer",
-            "description" : "Image width in pixels",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Image width in pixels"
           },
           "iso" : {
             "type" : "integer",
-            "description" : "ISO sensitivity value",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "ISO sensitivity value"
           },
           "lensModel" : {
             "type" : "string",
@@ -1128,8 +1163,8 @@
           },
           "meteringMode" : {
             "type" : "integer",
-            "description" : "Metering mode",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Metering mode"
           },
           "model" : {
             "type" : "string",
@@ -1141,14 +1176,12 @@
           },
           "whiteBalance" : {
             "type" : "integer",
-            "description" : "White balance mode",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "White balance mode"
           }
-        },
-        "description" : "EXIF metadata extracted from the image file"
+        }
       },
       "PhotoGroup" : {
-        "required" : [ "apiVersion", "kind", "metadata", "spec" ],
         "type" : "object",
         "properties" : {
           "apiVersion" : {
@@ -1166,10 +1199,10 @@
           "status" : {
             "$ref" : "#/components/schemas/PhotoGroupStatus"
           }
-        }
+        },
+        "required" : [ "apiVersion", "kind", "metadata", "spec" ]
       },
       "PhotoGroupList" : {
-        "required" : [ "first", "hasNext", "hasPrevious", "items", "last", "page", "size", "total", "totalPages" ],
         "type" : "object",
         "properties" : {
           "first" : {
@@ -1178,7 +1211,7 @@
           },
           "hasNext" : {
             "type" : "boolean",
-            "description" : "Indicates whether current page has previous page."
+            "description" : "Indicates whether current page has next page."
           },
           "hasPrevious" : {
             "type" : "boolean",
@@ -1197,29 +1230,30 @@
           },
           "page" : {
             "type" : "integer",
-            "description" : "Page number, starts from 1. If not set or equal to 0, it means no pagination.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Page number, starts from 1. If not set or equal to 0, it means no pagination."
           },
           "size" : {
             "type" : "integer",
-            "description" : "Size of each page. If not set or equal to 0, it means no pagination.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Size of each page. If not set or equal to 0, it means no pagination."
           },
           "total" : {
             "type" : "integer",
-            "description" : "Total elements.",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Total elements."
           },
           "totalPages" : {
             "type" : "integer",
-            "description" : "Indicates total pages.",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Indicates total pages."
           }
-        }
+        },
+        "required" : [ "first", "hasNext", "hasPrevious", "items", "last", "page", "size", "total", "totalPages" ]
       },
       "PhotoGroupSpec" : {
-        "required" : [ "displayName" ],
         "type" : "object",
+        "description" : "PhotoGroup specification fields",
         "properties" : {
           "displayName" : {
             "type" : "string",
@@ -1227,22 +1261,22 @@
           },
           "priority" : {
             "type" : "integer",
-            "description" : "Sort priority (higher = earlier). Default 0.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Sort priority (higher = earlier). Default 0."
           }
         },
-        "description" : "PhotoGroup specification fields"
+        "required" : [ "displayName" ]
       },
       "PhotoGroupStatus" : {
         "type" : "object",
+        "description" : "Computed status fields for PhotoGroup",
         "properties" : {
           "photoCount" : {
             "type" : "integer",
-            "description" : "Number of photos in this group",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Number of photos in this group"
           }
-        },
-        "description" : "Computed status fields for PhotoGroup"
+        }
       },
       "PhotoGroupVo" : {
         "type" : "object",
@@ -1265,7 +1299,6 @@
         }
       },
       "PhotoList" : {
-        "required" : [ "first", "hasNext", "hasPrevious", "items", "last", "page", "size", "total", "totalPages" ],
         "type" : "object",
         "properties" : {
           "first" : {
@@ -1274,7 +1307,7 @@
           },
           "hasNext" : {
             "type" : "boolean",
-            "description" : "Indicates whether current page has previous page."
+            "description" : "Indicates whether current page has next page."
           },
           "hasPrevious" : {
             "type" : "boolean",
@@ -1293,29 +1326,30 @@
           },
           "page" : {
             "type" : "integer",
-            "description" : "Page number, starts from 1. If not set or equal to 0, it means no pagination.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Page number, starts from 1. If not set or equal to 0, it means no pagination."
           },
           "size" : {
             "type" : "integer",
-            "description" : "Size of each page. If not set or equal to 0, it means no pagination.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Size of each page. If not set or equal to 0, it means no pagination."
           },
           "total" : {
             "type" : "integer",
-            "description" : "Total elements.",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Total elements."
           },
           "totalPages" : {
             "type" : "integer",
-            "description" : "Indicates total pages.",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Indicates total pages."
           }
-        }
+        },
+        "required" : [ "first", "hasNext", "hasPrevious", "items", "last", "page", "size", "total", "totalPages" ]
       },
       "PhotoSpec" : {
-        "required" : [ "displayName", "url" ],
         "type" : "object",
+        "description" : "Photo specification fields",
         "properties" : {
           "cover" : {
             "type" : "string",
@@ -1335,8 +1369,8 @@
           },
           "priority" : {
             "type" : "integer",
-            "description" : "Sort priority (higher = earlier). Default 0.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Sort priority (higher = earlier). Default 0."
           },
           "tags" : {
             "type" : "array",
@@ -1351,7 +1385,7 @@
             "description" : "Absolute URL of the photo image file"
           }
         },
-        "description" : "Photo specification fields"
+        "required" : [ "displayName", "url" ]
       },
       "PhotoTagVo" : {
         "type" : "object",
@@ -1366,19 +1400,19 @@
         }
       },
       "PhotoUploadRequest" : {
-        "required" : [ "file" ],
         "type" : "object",
         "properties" : {
           "file" : {
             "type" : "string",
-            "description" : "Image file to upload",
-            "format" : "binary"
+            "format" : "binary",
+            "description" : "Image file to upload"
           },
           "group" : {
             "type" : "string",
             "description" : "Photo group name to assign the new photo to"
           }
-        }
+        },
+        "required" : [ "file" ]
       },
       "PhotoVo" : {
         "type" : "object",
@@ -1398,7 +1432,6 @@
         }
       },
       "PhotoVoList" : {
-        "required" : [ "first", "hasNext", "hasPrevious", "items", "last", "page", "size", "total", "totalPages" ],
         "type" : "object",
         "properties" : {
           "first" : {
@@ -1407,7 +1440,7 @@
           },
           "hasNext" : {
             "type" : "boolean",
-            "description" : "Indicates whether current page has previous page."
+            "description" : "Indicates whether current page has next page."
           },
           "hasPrevious" : {
             "type" : "boolean",
@@ -1426,28 +1459,28 @@
           },
           "page" : {
             "type" : "integer",
-            "description" : "Page number, starts from 1. If not set or equal to 0, it means no pagination.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Page number, starts from 1. If not set or equal to 0, it means no pagination."
           },
           "size" : {
             "type" : "integer",
-            "description" : "Size of each page. If not set or equal to 0, it means no pagination.",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "Size of each page. If not set or equal to 0, it means no pagination."
           },
           "total" : {
             "type" : "integer",
-            "description" : "Total elements.",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Total elements."
           },
           "totalPages" : {
             "type" : "integer",
-            "description" : "Indicates total pages.",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Indicates total pages."
           }
-        }
+        },
+        "required" : [ "first", "hasNext", "hasPrevious", "items", "last", "page", "size", "total", "totalPages" ]
       },
       "RemoveOperation" : {
-        "required" : [ "op", "path" ],
         "type" : "object",
         "properties" : {
           "op" : {
@@ -1455,15 +1488,15 @@
             "enum" : [ "remove" ]
           },
           "path" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           }
-        }
+        },
+        "required" : [ "op", "path" ]
       },
       "ReplaceOperation" : {
-        "required" : [ "op", "path", "value" ],
         "type" : "object",
         "properties" : {
           "op" : {
@@ -1471,18 +1504,18 @@
             "enum" : [ "replace" ]
           },
           "path" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           },
           "value" : {
             "description" : "Value can be any JSON value"
           }
-        }
+        },
+        "required" : [ "op", "path", "value" ]
       },
       "TestOperation" : {
-        "required" : [ "op", "path", "value" ],
         "type" : "object",
         "properties" : {
           "op" : {
@@ -1490,15 +1523,16 @@
             "enum" : [ "test" ]
           },
           "path" : {
-            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$",
             "type" : "string",
             "description" : "A JSON Pointer path pointing to the location to move/copy from.",
-            "example" : "/a/b/c"
+            "example" : "/a/b/c",
+            "pattern" : "^(/[^/~]*(~[01][^/~]*)*)*$"
           },
           "value" : {
             "description" : "Value can be any JSON value"
           }
-        }
+        },
+        "required" : [ "op", "path", "value" ]
       }
     },
     "securitySchemes" : {
