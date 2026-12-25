@@ -7,7 +7,5 @@ packageExtensions:
       "@rsbuild/plugin-vue":
         optional: true
 
-onlyBuiltDependencies:
-  - core-js
-  - esbuild
-  - vue-demi
+allowBuilds:
+  vue-demi: true
