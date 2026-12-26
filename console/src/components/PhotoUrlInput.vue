@@ -37,7 +37,7 @@ watch(url, () => {
     :accepts="['image/*']"
     validation="required"
   />
-  <div v-if="informationOnly" class=":uno: mb-4">
+  <div v-if="informationOnly" class=":uno: mt-2">
     <VButton size="sm" :disabled="!url" @click="previewVisible = true">预览图片</VButton>
     <p class=":uno: text-xs text-foreground-muted mt-2">仅显示信息模式下，点击预览后才加载图片。</p>
   </div>

@@ -8,7 +8,7 @@ import PhotoTable from "@/components/PhotoTable.vue";
 import { useBatchOperations } from "@/composables/useBatchOperations";
 import { ALL_GROUPS, UNGROUPED, useGroupSelection } from "@/composables/useGroupSelection";
 import { QK_PHOTO_GROUPS, useGroupsFetch } from "@/composables/useGroupsFetch";
-import { usePhotoPreferences } from "@/composables/usePhotoPreferences";
+import { usePhotoPreferences, type PhotoViewMode } from "@/composables/usePhotoPreferences";
 import { usePhotoSelection } from "@/composables/usePhotoSelection";
 import { QK_PHOTOS, usePhotosFetch } from "@/composables/usePhotosFetch";
 import { QK_PHOTO_TAGS, usePhotoTags } from "@/composables/usePhotoTags";
@@ -17,7 +17,11 @@ import {
   IconAddCircle,
   IconArrowLeft,
   IconArrowRight,
+  IconArrowUpLine,
+  IconDeleteBin,
   IconExternalLinkLine,
+  IconEyeOff,
+  IconFolder,
   IconGrid,
   IconList,
   IconRefreshLine,
@@ -35,15 +39,15 @@ import {
   VPagination,
   VSegmentedControl,
   VSpace,
-  VSwitch,
+  type SegmentedControlOption,
 } from "@halo-dev/components";
 import { utils } from "@halo-dev/ui-shared";
 import { useQueryClient } from "@tanstack/vue-query";
-import { useLocalStorage } from "@vueuse/core";
 import { useRouteQuery } from "@vueuse/router";
 import { cloneDeep } from "es-toolkit";
 import { computed, defineAsyncComponent, markRaw, ref, shallowRef, watch } from "vue";
 import RiImage2Line from "~icons/ri/image-2-line";
+import RiPriceTag3Line from "~icons/ri/price-tag-3-line";
 
 const queryClient = useQueryClient();
 
@@ -58,22 +62,29 @@ const { selectedGroup, resolveGroupForWrite } = useGroupSelection();
 
 // ==================== View mode ====================
 
-const viewModes = [
+const viewModes: SegmentedControlOption<PhotoViewMode>[] = [
   {
     value: "grid",
     icon: markRaw(IconGrid),
+    label: "网格",
     ariaLabel: "网格视图",
   },
   {
     value: "list",
     icon: markRaw(IconList),
+    label: "列表",
     ariaLabel: "列表视图",
+  },
+  {
+    value: "information",
+    icon: markRaw(IconEyeOff),
+    label: "信息",
+    ariaLabel: "仅显示信息（不加载图片）",
   },
 ];
 
-const viewMode = useLocalStorage<"grid" | "list">("plugin:photos:viewMode", "grid");
-const { informationOnly } = usePhotoPreferences();
-const showTable = computed(() => informationOnly.value || viewMode.value === "list");
+const { informationOnly, viewMode } = usePhotoPreferences();
+const showTable = computed(() => viewMode.value !== "grid");
 
 // ==================== Tags ====================
 const { tagOptions } = usePhotoTags();
@@ -329,80 +340,109 @@ function onUploadModalClose() {
           <RiImage2Line />
         </template>
         <template #actions>
-          <VButton variant="ghost" size="sm" @click="handleRouteToFront">
+          <VButton variant="ghost" @click="handleRouteToFront">
             <template #icon>
               <IconExternalLinkLine />
             </template>
             跳转到前台
           </VButton>
+          <AddButton :default-group="resolveGroupForWrite(selectedGroup)" />
         </template>
       </VPageHeader>
     </template>
 
     <div class=":uno: flex flex-col gap-4">
-      <GroupFilter />
-
       <VCard flush>
+        <template #header>
+          <GroupFilter />
+        </template>
         <template #toolbar>
           <VListToolbar
+            data-photo-list-toolbar
             :selectable="utils.permission.has(['plugin:photos:manage'])"
             :selected-count="selectedCount"
             :item-count="photos?.items?.length || 0"
             :refreshing="isFetching"
+            batch-actions-placement="action-bar"
             @select-all-change="setAll"
             @refresh="refetch()"
             @clear-filters="handleClearFilters"
+            @clear-selection="clear"
           >
             <template #search>
               <SearchInput v-model="keyword" />
             </template>
 
             <template #batchActions>
-              <div class=":uno: flex flex-wrap gap-2 items-center">
-                <VDropdown>
-                  <VButton color="danger" :disabled="isBatchOperating"> 删除 </VButton>
-                  <template #popper>
-                    <VDropdownItem type="danger" @click="handleDeleteInBatch(false)"> 仅删除图片 </VDropdownItem>
-                    <VDropdownItem type="danger" @click="handleDeleteInBatch(true)"> 删除图片及附件 </VDropdownItem>
+              <VDropdown placement="top">
+                <VButton color="danger" variant="ghost" :disabled="isBatchOperating">
+                  <template #icon>
+                    <IconDeleteBin />
                   </template>
-                </VDropdown>
-                <VDropdown>
-                  <VButton :disabled="isBatchOperating"> 移动到分组 </VButton>
-                  <template #popper>
-                    <VDropdownItem
-                      v-for="g in groups"
-                      :key="g.metadata.name"
-                      @click="
-                        batchMoveGroup = g.metadata.name;
-                        handleBatchMoveGroup();
-                      "
-                    >
-                      {{ g.spec.displayName }}
-                    </VDropdownItem>
+                  <span class=":uno: inline-flex gap-1 items-center">
+                    删除
+                    <IconArrowUpLine class=":uno: opacity-70 h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </VButton>
+                <template #popper>
+                  <VDropdownItem type="danger" @click="handleDeleteInBatch(false)"> 仅删除图片 </VDropdownItem>
+                  <VDropdownItem type="danger" @click="handleDeleteInBatch(true)"> 删除图片及附件 </VDropdownItem>
+                </template>
+              </VDropdown>
+              <VDropdown placement="top">
+                <VButton color="primary" variant="soft" :disabled="isBatchOperating">
+                  <template #icon>
+                    <IconFolder />
                   </template>
-                </VDropdown>
-                <VDropdown>
-                  <VButton :disabled="isBatchOperating"> 添加标签 </VButton>
-                  <template #popper>
-                    <div class=":uno: p-2 min-w-[200px]">
-                      <FormKit
-                        v-model="batchTags"
-                        type="select"
-                        :multiple="true"
-                        :searchable="true"
-                        :allowCreate="true"
-                        :options="tagOptions"
-                        placeholder="输入标签"
-                      />
-                      <VButton color="primary" class=":uno: mt-2 w-full" @click="handleBatchAddTags">
-                        确认添加
-                      </VButton>
-                    </div>
+                  <span class=":uno: inline-flex gap-1 items-center">
+                    移动到分组
+                    <IconArrowUpLine class=":uno: opacity-70 h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </VButton>
+                <template #popper>
+                  <VDropdownItem
+                    v-for="g in groups"
+                    :key="g.metadata.name"
+                    @click="
+                      batchMoveGroup = g.metadata.name;
+                      handleBatchMoveGroup();
+                    "
+                  >
+                    {{ g.spec.displayName }}
+                  </VDropdownItem>
+                </template>
+              </VDropdown>
+              <VDropdown placement="top">
+                <VButton variant="ghost" :disabled="isBatchOperating">
+                  <template #icon>
+                    <RiPriceTag3Line />
                   </template>
-                </VDropdown>
-                <VButton :disabled="isBatchOperating" @click="handleBatchReextractExif"> 重新读取 EXIF </VButton>
-                <VButton :disabled="isBatchOperating" @click="clear()"> 取消选择 </VButton>
-              </div>
+                  <span class=":uno: inline-flex gap-1 items-center">
+                    添加标签
+                    <IconArrowUpLine class=":uno: opacity-70 h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </VButton>
+                <template #popper>
+                  <div class=":uno: p-2 min-w-[200px]">
+                    <FormKit
+                      v-model="batchTags"
+                      type="select"
+                      :multiple="true"
+                      :searchable="true"
+                      :allowCreate="true"
+                      :options="tagOptions"
+                      placeholder="输入标签"
+                    />
+                    <VButton color="primary" class=":uno: mt-2 w-full" @click="handleBatchAddTags"> 确认添加 </VButton>
+                  </div>
+                </template>
+              </VDropdown>
+              <VButton variant="ghost" :disabled="isBatchOperating" @click="handleBatchReextractExif">
+                <template #icon>
+                  <IconRefreshLine />
+                </template>
+                重新读取 EXIF
+              </VButton>
             </template>
 
             <template #filters>
@@ -423,96 +463,80 @@ function onUploadModalClose() {
             </template>
 
             <template #actions>
-              <VSpace spacing="sm" class=":uno: flex-wrap">
-                <VSegmentedControl
-                  v-if="!informationOnly"
-                  v-model="viewMode"
-                  aria-label="视图模式"
-                  :options="viewModes"
-                  size="sm"
-                />
-                <VSwitch
-                  v-model="informationOnly"
-                  v-tooltip="'不自动加载图片，点击预览时加载'"
-                  aria-label="仅显示信息"
-                >
-                  <template #label>
-                    <span class=":uno: hidden md:inline">仅显示信息</span>
-                  </template>
-                </VSwitch>
-                <VButton variant="ghost" size="sm" label="刷新" :loading="isFetching" @click="refetch()">
-                  <template #icon>
-                    <IconRefreshLine />
-                  </template>
-                </VButton>
-                <AddButton :default-group="resolveGroupForWrite(selectedGroup)" />
-              </VSpace>
+              <VSegmentedControl v-model="viewMode" aria-label="显示方式" :options="viewModes" size="sm" />
+              <VButton variant="ghost" size="sm" label="刷新" :loading="isFetching" @click="() => refetch()">
+                <template #icon>
+                  <IconRefreshLine />
+                </template>
+              </VButton>
             </template>
           </VListToolbar>
         </template>
-      <!-- Content -->
-      <VLoading v-if="isLoading" class=":uno: py-16" />
+        <!-- Content -->
+        <VLoading v-if="isLoading" class=":uno: py-16" />
 
-      <Transition v-else-if="!photos?.items?.length" appear name="fade">
-        <div class=":uno: px-4 flex min-h-[420px] items-center justify-center">
-          <VEmpty
-            :message="hasActiveFilters ? '没有符合当前筛选条件的图片。' : `当前分组「${currentGroupName}」还没有图片。`"
-            title="当前没有图片"
+        <Transition v-else-if="!photos?.items?.length" appear name="fade">
+          <div class=":uno: px-4 flex min-h-[420px] items-center justify-center">
+            <VEmpty
+              :message="
+                hasActiveFilters ? '没有符合当前筛选条件的图片。' : `当前分组「${currentGroupName}」还没有图片。`
+              "
+              title="当前没有图片"
+            >
+              <template #actions>
+                <VSpace>
+                  <VButton @click="() => refetch()">刷新</VButton>
+                  <VButton
+                    v-if="utils.permission.has(['plugin:photos:manage'])"
+                    color="primary"
+                    @click="uploadModal = true"
+                  >
+                    <template #icon>
+                      <IconAddCircle class=":uno: h-4 w-4" />
+                    </template>
+                    上传图片
+                  </VButton>
+                </VSpace>
+              </template>
+            </VEmpty>
+          </div>
+        </Transition>
+
+        <div v-else :class="showTable ? '' : ':uno: p-4'">
+          <div
+            v-if="!showTable"
+            class=":uno: gap-3 grid grid-cols-2 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
           >
-            <template #actions>
-              <VSpace>
-                <VButton @click="refetch">刷新</VButton>
-                <VButton
-                  v-if="utils.permission.has(['plugin:photos:manage'])"
-                  color="primary"
-                  @click="uploadModal = true"
-                >
-                  <template #icon>
-                    <IconAddCircle class=":uno: h-4 w-4" />
-                  </template>
-                  上传图片
-                </VButton>
-              </VSpace>
-            </template>
-          </VEmpty>
-        </div>
-      </Transition>
+            <PhotoGridItem
+              v-for="photo in photos.items"
+              :key="photo.metadata.name"
+              :photo="photo"
+              :select-mode="selectedCount > 0"
+              :is-selected="isSelected(photo)"
+              @select="toggle(photo)"
+              @open-edit="handleOpenEditingModal(photo)"
+            />
+          </div>
 
-      <div v-else :class="showTable ? '' : ':uno: p-4'">
-        <div
-          v-if="!showTable"
-          class=":uno: gap-3 grid grid-cols-2 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
-        >
-          <PhotoGridItem
-            v-for="photo in photos.items"
-            :key="photo.metadata.name"
-            :photo="photo"
-            :select-mode="selectedCount > 0"
-            :is-selected="isSelected(photo)"
-            @select="toggle(photo)"
-            @open-edit="handleOpenEditingModal(photo)"
+          <PhotoTable
+            v-else
+            :photos="photos.items"
+            :is-selected="isSelected"
+            :information-only="informationOnly"
+            @toggle-select="toggle"
+            @open-edit="handleOpenEditingModal"
+            @preview="previewPhoto = $event"
           />
         </div>
 
-        <PhotoTable
-          v-else
-          :photos="photos.items"
-          :is-selected="isSelected"
-          :information-only="informationOnly"
-          @toggle-select="toggle"
-          @open-edit="handleOpenEditingModal"
-          @preview="previewPhoto = $event"
-        />
-      </div>
-
-      <template #footer>
-        <VPagination
-          v-model:page="page"
-          v-model:size="size"
-          :total="photos?.total || 0"
-          :size-options="[30, 60, 120, 240]"
-        />
-      </template>
+        <template #footer>
+          <VPagination
+            v-model:page="page"
+            v-model:size="size"
+            :total="photos?.total || 0"
+            :size-options="[30, 60, 120, 240]"
+          />
+        </template>
       </VCard>
     </div>
   </VPageShell>
@@ -541,3 +565,21 @@ function onUploadModalClose() {
     @close="onUploadModalClose"
   />
 </template>
+
+<style scoped>
+@media (max-width: 559px) {
+  :deep([data-photo-list-toolbar]) {
+    row-gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  :deep([data-photo-list-toolbar] > div:not([data-list-toolbar-selection]):not(:last-child)) {
+    min-width: 10rem;
+  }
+
+  :deep([data-photo-list-toolbar] > div:last-child) {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+</style>

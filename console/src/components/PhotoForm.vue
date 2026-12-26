@@ -30,9 +30,10 @@ const groupOptions = computed(() => {
 });
 
 const annotationsForm = ref();
+const formStackClass = "formkit-stack";
 
 async function onSubmit(data: PhotoFormState) {
-  annotationsForm.value?.handleSubmit();
+  await annotationsForm.value?.handleSubmit();
   await nextTick();
   const { customAnnotations, annotations, customFormInvalid, specFormInvalid } = annotationsForm.value || {};
   if (customFormInvalid || specFormInvalid) {
@@ -62,8 +63,10 @@ async function onSubmit(data: PhotoFormState) {
           <span class=":uno: text-base text-foreground font-medium">常规</span>
         </div>
       </div>
-      <div class=":uno: md:col-span-3">
-        <PhotoUrlInput :value="formState?.url" />
+      <div :class="[formStackClass, ':uno: divide-border divide-y md:col-span-3']">
+        <div>
+          <PhotoUrlInput :value="formState?.url" />
+        </div>
         <FormKit
           name="displayName"
           label="名称"
@@ -120,8 +123,8 @@ async function onSubmit(data: PhotoFormState) {
           <span class=":uno: text-xs text-foreground-muted block">拍摄时间</span
           >{{ utils.date.format(formState.exif.dateTimeOriginal) }}
         </div>
-        <div v-if="formState.exif?.fnumber" class=":uno: px-3 py-2 rounded-md bg-surface-subtle">
-          <span class=":uno: text-xs text-foreground-muted block">光圈</span>f/{{ formState.exif.fnumber }}
+        <div v-if="formState.exif?.fNumber" class=":uno: px-3 py-2 rounded-md bg-surface-subtle">
+          <span class=":uno: text-xs text-foreground-muted block">光圈</span>f/{{ formState.exif.fNumber }}
         </div>
         <div v-if="formState.exif?.exposureTime" class=":uno: px-3 py-2 rounded-md bg-surface-subtle">
           <span class=":uno: text-xs text-foreground-muted block">快门速度</span>{{ formState.exif.exposureTime }}s
@@ -143,7 +146,8 @@ async function onSubmit(data: PhotoFormState) {
           v-if="formState.exif?.gpsLatitude && formState.exif?.gpsLongitude"
           class=":uno: px-3 py-2 rounded-md bg-surface-subtle sm:col-span-2"
         >
-          <span class=":uno: text-xs text-foreground-muted block">位置</span>{{ formState.exif.gpsLatitude?.toFixed(6) }},
+          <span class=":uno: text-xs text-foreground-muted block">位置</span
+          >{{ formState.exif.gpsLatitude?.toFixed(6) }},
           {{ formState.exif.gpsLongitude?.toFixed(6) }}
         </div>
       </div>
