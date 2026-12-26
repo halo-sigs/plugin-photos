@@ -46,6 +46,9 @@ export function useInlineEdit(options: UseInlineEditOptions = {}) {
   };
 
   const commit = (photo: Photo, field: InlineEditField) => {
+    if (editingCell.value?.photoName !== photo.metadata.name || editingCell.value.field !== field) {
+      return;
+    }
     if (saveTimeout) clearTimeout(saveTimeout);
     saveTimeout = setTimeout(async () => {
       const path = field === "tags" ? "/spec/tags" : `/spec/${field}`;

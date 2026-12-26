@@ -16,9 +16,10 @@ const emit = defineEmits<{
 }>();
 
 const annotationsForm = ref();
+const formStackClass = "formkit-stack";
 
 async function onSubmit({ displayName, priority }: { displayName: string; priority: number }) {
-  annotationsForm.value?.handleSubmit();
+  await annotationsForm.value?.handleSubmit();
   await nextTick();
   const { customAnnotations, annotations, customFormInvalid, specFormInvalid } = annotationsForm.value || {};
   if (customFormInvalid || specFormInvalid) {
@@ -43,7 +44,7 @@ async function onSubmit({ displayName, priority }: { displayName: string; priori
           <span class=":uno: text-base text-foreground font-medium"> 常规 </span>
         </div>
       </div>
-      <div class=":uno: md:col-span-3">
+      <div :class="[formStackClass, ':uno: divide-border divide-y md:col-span-3']">
         <FormKit v-if="formState?.name" label="名称" :value="formState?.name" type="text" readonly></FormKit>
         <FormKit
           name="displayName"
