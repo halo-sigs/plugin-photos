@@ -2,6 +2,7 @@
 import { QK_CONFIG, useConfigFetch } from "@/composables/useConfigFetch";
 import { useGroupsFetch } from "@/composables/useGroupsFetch";
 import { VAlert, VButton, VLoading, VModal } from "@halo-dev/components";
+import { utils } from "@halo-dev/ui-shared";
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, shallowRef, useTemplateRef } from "vue";
 
@@ -18,7 +19,9 @@ const queryClient = useQueryClient();
 const uploadGroup = shallowRef(props.defaultGroup || "");
 const modal = useTemplateRef<InstanceType<typeof VModal>>("modal");
 
+const canManagePlugins = utils.permission.has(["system:plugins:manage"]);
 const { data: config, isLoading } = useConfigFetch();
+const isConfigMissing = computed(() => canManagePlugins && !config.value?.base?.policyName);
 
 const { data: groups } = useGroupsFetch();
 
@@ -45,9 +48,9 @@ function onPluginDetailModalClose() {
 <template>
   <VModal title="上传图片" ref="modal" :centered="false" :width="900" @close="emit('close')">
     <div>
-      <VLoading v-if="isLoading" />
+      <VLoading v-if="canManagePlugins && isLoading" />
       <div v-else>
-        <div v-if="!config?.base.policyName">
+        <div v-if="isConfigMissing">
           <VAlert
             title="提示"
             description="当前没有配置附件存储策略，请先在插件设置中配置，推荐使用一个全新的附件存储策略，专门用于存储图库上传的图片。"
@@ -72,7 +75,11 @@ function onPluginDetailModalClose() {
             :meta="{
               group: uploadGroup,
             }"
+            :restrictions="{
+              allowedFileTypes: ['image/*'],
+            }"
             width="100%"
+            height="380px"
             :doneButtonHandler="onUploadDone"
           />
         </div>

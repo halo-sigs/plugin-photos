@@ -18,7 +18,7 @@ vi.mock("@halo-dev/components", () => {
       props: ["title"],
       emits: ["close"],
       template:
-        "<section role='dialog' :aria-label='title'><button type='button' @click=\"$emit('close')\">关闭预览</button><slot /><slot name='footer' /></section>",
+        "<section role='dialog' :aria-label='title'><div data-modal-actions><slot name='actions' /></div><button type='button' data-modal-close @click=\"$emit('close')\">关闭预览</button><slot /><slot name='footer' /></section>",
     },
     VCard: {
       props: ["flush", "variant"],
@@ -46,8 +46,17 @@ vi.mock("@halo-dev/components", () => {
     VPageShell: {
       template: "<div><slot name='header' /><slot /></div>",
     },
-    VDropdown: slots,
-    VDropdownItem: slots,
+    VDropdown: {
+      props: ["shown", "placement", "distance"],
+      emits: ["update:shown"],
+      template: "<div><slot /><slot name='popper' :hide='() => $emit(\"update:shown\", false)' /></div>",
+    },
+    VDropdownDivider: { template: "<hr />" },
+    VDropdownItem: {
+      props: ["type", "disabled"],
+      emits: ["click"],
+      template: "<button type='button' :disabled='disabled' @click=\"$emit('click', $event)\"><slot /></button>",
+    },
     VEmpty: slots,
     VLoading: slots,
     VAlert: slots,
@@ -170,8 +179,10 @@ vi.mock("@halo-dev/components", () => {
     IconArrowLeft: icon,
     IconArrowRight: icon,
     IconArrowUpLine: icon,
+    IconCheck: icon,
     IconDeleteBin: icon,
     IconExternalLinkLine: icon,
+    IconEye: icon,
     IconEyeOff: icon,
     IconFolder: icon,
     IconGrid: icon,
@@ -180,7 +191,7 @@ vi.mock("@halo-dev/components", () => {
     IconRefreshLine: icon,
     IconCheckboxFill: icon,
     Dialog: { warning: vi.fn() },
-    Toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+    Toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
   };
 });
 

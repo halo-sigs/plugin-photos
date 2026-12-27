@@ -6,7 +6,7 @@ export type PhotoGalleryViewMode = Exclude<PhotoViewMode, "information">;
 
 export const usePhotoPreferences = createSharedComposable(() => {
   // Read the saved preference before image components can mount.
-  const informationOnly = useLocalStorage("plugin:photos:informationOnly", true);
+  const informationOnly = useLocalStorage("plugin:photos:informationOnly", false);
   const storedViewMode = useLocalStorage<PhotoGalleryViewMode>("plugin:photos:viewMode", "grid");
 
   const viewMode = computed<PhotoViewMode>({
