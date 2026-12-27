@@ -1,6 +1,6 @@
 import PhotoTable from "@/components/PhotoTable.vue";
 import { utils } from "@halo-dev/ui-shared";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { formKit, photos, vueQuery } from "./fixtures";
 
@@ -47,6 +47,37 @@ describe("PhotoTable", () => {
 
     await wrapper.setProps({ informationOnly: false });
     expect(wrapper.findAll("img")).toHaveLength(photos.length);
+  });
+
+  it("renders visible edit boundaries for inline name and group editing", async () => {
+    const wrapper = mountTable();
+    const row = wrapper.get("tbody tr:nth-child(2)");
+    const nameCell = row.get("td:nth-child(3)");
+    const groupCell = row.get("td:nth-child(4)");
+
+    await nameCell.get("div > div").trigger("click");
+    await flushPromises();
+
+    const nameEditor = nameCell.get('[data-inline-edit="displayName"]');
+    expect(nameEditor.find("input").element).toHaveProperty("value", "海边落日");
+    expect(nameEditor.classes()).toEqual(
+      expect.arrayContaining(["border", "border-primary", "bg-surface", "ring-2", "ring-primary/20"]),
+    );
+
+    await nameEditor.get("input").trigger("keydown", { key: "Escape" });
+    await flushPromises();
+    expect(nameCell.find('[data-inline-edit="displayName"]').exists()).toBe(false);
+
+    await groupCell.get("div").trigger("click");
+    await flushPromises();
+
+    const groupEditor = groupCell.get('[data-inline-edit="groupName"]');
+    const select = groupEditor.get("select");
+    expect(select.element).toHaveProperty("value", "");
+    expect(select.findAll("option").map((option) => option.text())).toContain("无分组");
+    expect(groupEditor.classes()).toEqual(
+      expect.arrayContaining(["border", "border-primary", "bg-surface", "ring-2", "ring-primary/20"]),
+    );
   });
 
   it("allows viewers to preview and view details without management controls", async () => {

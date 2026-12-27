@@ -3,13 +3,12 @@ import PhotoGridItem from "@/components/PhotoGridItem.vue";
 import PhotoTable from "@/components/PhotoTable.vue";
 import PhotoList from "@/views/PhotoList.vue";
 import { utils } from "@halo-dev/ui-shared";
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { formKit, photos, vueQuery } from "./fixtures";
 
-vi.mock("@/components/AddButton.vue", () => ({ default: { template: "<div />" } }));
 vi.mock("@/components/GroupFilter.vue", () => ({ default: { template: "<div />" } }));
 
 const listPhotos = vi.mocked(photosConsoleApiClient.photo.listPhotos);
@@ -56,40 +55,91 @@ async function mountView() {
   return { wrapper, router };
 }
 
-describe("PhotoList information-only mode", () => {
-  it("defaults to metadata without creating gallery images", async () => {
+function viewButton(wrapper: VueWrapper, value: string) {
+  return wrapper.get(`[aria-label="显示方式"] [data-value="${value}"]`);
+}
+
+describe("PhotoList view modes", () => {
+  it("defaults to information mode without creating gallery images", async () => {
     const { wrapper } = await mountView();
-    expect(wrapper.get("label input[type=checkbox]").element).toHaveProperty("checked", true);
+    expect(viewButton(wrapper, "information").attributes("data-state")).toBe("checked");
     expect(wrapper.findComponent(PhotoTable).exists()).toBe(true);
     expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(false);
     expect(wrapper.findAll("img")).toHaveLength(0);
     expect(utils.attachment.getThumbnailUrl).not.toHaveBeenCalled();
     expect(listPhotos).toHaveBeenCalledWith(expect.objectContaining({ page: 1, size: 60 }));
+    expect(wrapper.get("[data-page-header-actions]").text()).toContain("新增");
+    expect(wrapper.get("[data-page-header-actions]").text()).toContain("跳转到前台");
+    expect(wrapper.get("[data-list-toolbar]").text()).not.toContain("新增");
   });
 
-  it.each(["grid", "list"])(
-    "restores the saved %s view and persists information-only mode across visits",
-    async (view) => {
-      localStorage.setItem("plugin:photos:viewMode", view);
-      const { wrapper } = await mountView();
-      await wrapper.get("label input[type=checkbox]").setValue(false);
-      expect(wrapper.findAll("img")).toHaveLength(photos.length);
-      expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(view === "grid");
-      expect(localStorage.getItem("plugin:photos:informationOnly")).toBe("false");
-      wrapper.unmount();
+  it("switches between grid, list and information modes and persists the choice", async () => {
+    const { wrapper } = await mountView();
 
-      const second = await mountView();
-      expect(second.wrapper.findAll("img")).toHaveLength(photos.length);
-      await second.wrapper.get("label input[type=checkbox]").setValue(true);
-      expect(second.wrapper.findAll("img")).toHaveLength(0);
-      expect(localStorage.getItem("plugin:photos:viewMode")).toBe(view);
-      second.wrapper.unmount();
+    await viewButton(wrapper, "grid").trigger("click");
+    expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(true);
+    expect(wrapper.findAll("img")).toHaveLength(photos.length);
+    expect(localStorage.getItem("plugin:photos:informationOnly")).toBe("false");
+    expect(localStorage.getItem("plugin:photos:viewMode")).toBe("grid");
 
-      const third = await mountView();
-      expect(third.wrapper.findAll("img")).toHaveLength(0);
-      expect(third.wrapper.findComponent(PhotoTable).exists()).toBe(true);
-    },
-  );
+    await viewButton(wrapper, "information").trigger("click");
+    expect(wrapper.findComponent(PhotoTable).exists()).toBe(true);
+    expect(wrapper.findAll("img")).toHaveLength(0);
+    expect(localStorage.getItem("plugin:photos:informationOnly")).toBe("true");
+    expect(localStorage.getItem("plugin:photos:viewMode")).toBe("grid");
+    wrapper.unmount();
+
+    const second = await mountView();
+    expect(viewButton(second.wrapper, "information").attributes("data-state")).toBe("checked");
+
+    await viewButton(second.wrapper, "list").trigger("click");
+    expect(second.wrapper.findComponent(PhotoTable).exists()).toBe(true);
+    expect(second.wrapper.findAll("img")).toHaveLength(photos.length);
+    expect(localStorage.getItem("plugin:photos:informationOnly")).toBe("false");
+    expect(localStorage.getItem("plugin:photos:viewMode")).toBe("list");
+    second.wrapper.unmount();
+
+    const third = await mountView();
+    expect(viewButton(third.wrapper, "list").attributes("data-state")).toBe("checked");
+    expect(third.wrapper.findAll("img")).toHaveLength(photos.length);
+  });
+
+  it("restores legacy saved gallery preferences", async () => {
+    localStorage.setItem("plugin:photos:informationOnly", "false");
+    localStorage.setItem("plugin:photos:viewMode", "list");
+
+    const { wrapper } = await mountView();
+    expect(viewButton(wrapper, "list").attributes("data-state")).toBe("checked");
+    expect(wrapper.findAll("img")).toHaveLength(photos.length);
+
+    await viewButton(wrapper, "information").trigger("click");
+    expect(localStorage.getItem("plugin:photos:viewMode")).toBe("list");
+
+    await viewButton(wrapper, "grid").trigger("click");
+    expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(true);
+    expect(localStorage.getItem("plugin:photos:viewMode")).toBe("grid");
+  });
+
+  it("shows batch actions in the action bar after selecting rows", async () => {
+    const { wrapper } = await mountView();
+
+    expect(wrapper.find("[data-action-bar]").exists()).toBe(false);
+
+    await wrapper.get("tbody tr").get("input[type=checkbox]").setValue(true);
+    const actionBar = wrapper.get("[data-action-bar]");
+    expect(actionBar.get("[data-action-bar-count]").text()).toBe("1");
+    expect(actionBar.text()).toContain("删除");
+    expect(actionBar.text()).toContain("移动到分组");
+    expect(actionBar.text()).toContain("添加标签");
+    expect(actionBar.text()).toContain("重新读取 EXIF");
+    expect(actionBar.text()).not.toContain("取消选择");
+
+    await actionBar.get("[data-action-bar-toggle]").trigger("click");
+    expect(wrapper.get("[data-action-bar-count]").text()).toBe(String(photos.length));
+
+    await actionBar.get("[data-action-bar-close]").trigger("click");
+    expect(wrapper.find("[data-action-bar]").exists()).toBe(false);
+  });
 
   it("previews only the selected photo and removes it when closed", async () => {
     const { wrapper } = await mountView();

@@ -6,6 +6,7 @@ import { QK_PHOTOS } from "@/composables/usePhotosFetch";
 import { QK_PHOTO_TAGS, usePhotoTags } from "@/composables/usePhotoTags";
 import {
   createTableColumnHelper,
+  IconArrowDownLine,
   VButton,
   VTable,
   VTag,
@@ -104,13 +105,7 @@ const toggleSelection = (photo: Photo, checked: boolean) => {
 </script>
 
 <template>
-  <VTable
-    :data="photos"
-    :columns="columns"
-    :row-key="getRowKey"
-    :row-selection="rowSelection"
-    empty-text="暂无图片"
-  >
+  <VTable :data="photos" :columns="columns" :row-key="getRowKey" :row-selection="rowSelection" empty-text="暂无图片">
     <template #cell-__select="{ original }">
       <input
         :aria-label="`选择 ${original.spec.displayName}`"
@@ -123,13 +118,7 @@ const toggleSelection = (photo: Photo, checked: boolean) => {
     </template>
 
     <template #cell-thumbnail="{ original }">
-      <VButton
-        v-if="informationOnly"
-        color="primary"
-        variant="ghost"
-        size="xs"
-        @click="emit('preview', original)"
-      >
+      <VButton v-if="informationOnly" color="primary" variant="ghost" size="xs" @click="emit('preview', original)">
         预览
       </VButton>
       <div
@@ -148,16 +137,21 @@ const toggleSelection = (photo: Photo, checked: boolean) => {
 
     <template #cell-displayName="{ original }">
       <div v-if="editingCell?.photoName === original.metadata.name && editingCell?.field === 'displayName'">
-        <input
-          :data-edit-field="`displayName-${original.metadata.name}`"
-          :value="editingValue"
-          class=":uno: text-sm text-foreground px-2 outline-none border border-primary rounded-md bg-surface h-8 w-full ring-2 ring-primary/10"
-          type="text"
-          @input="editingValue = ($event.target as HTMLInputElement).value"
-          @blur="commit(original, 'displayName')"
-          @keydown.enter="commit(original, 'displayName')"
-          @keydown.esc="cancel"
-        />
+        <div
+          data-inline-edit="displayName"
+          class=":uno: border border-primary rounded-md bg-surface flex h-8 w-full ring-2 ring-primary/20 transition-shadow items-center focus-within:ring-primary/30"
+        >
+          <input
+            :data-edit-field="`displayName-${original.metadata.name}`"
+            :value="editingValue"
+            class=":uno: text-sm text-foreground px-2 outline-none border-0 bg-transparent flex-1 h-full min-w-0 w-full"
+            type="text"
+            @input="editingValue = ($event.target as HTMLInputElement).value"
+            @blur="commit(original, 'displayName')"
+            @keydown.enter="commit(original, 'displayName')"
+            @keydown.esc="cancel"
+          />
+        </div>
       </div>
       <div v-else class=":uno: flex gap-2 min-w-0 items-center">
         <div
@@ -169,31 +163,38 @@ const toggleSelection = (photo: Photo, checked: boolean) => {
         >
           {{ original.spec.displayName }}
         </div>
-        <VTag v-if="original.metadata.deletionTimestamp" color="danger" size="xs" variant="soft">
-          删除中
-        </VTag>
+        <VTag v-if="original.metadata.deletionTimestamp" color="danger" size="xs" variant="soft"> 删除中 </VTag>
       </div>
     </template>
 
     <template #cell-groupName="{ original }">
       <div v-if="editingCell?.photoName === original.metadata.name && editingCell?.field === 'groupName'">
-        <select
-          :data-edit-field="`groupName-${original.metadata.name}`"
-          :value="editingValue"
-          class=":uno: text-sm text-foreground px-2 outline-none border border-primary rounded-md bg-surface h-8 w-full ring-2 ring-primary/10"
-          @change="
-            (e) => {
-              editingValue = (e.target as HTMLSelectElement).value;
-              commit(original, 'groupName');
-            }
-          "
-          @keydown.esc="cancel"
+        <div
+          data-inline-edit="groupName"
+          class=":uno: border border-primary rounded-md bg-surface flex h-8 w-full ring-2 ring-primary/20 transition-shadow items-center relative focus-within:ring-primary/30"
         >
-          <option value="">无分组</option>
-          <option v-for="g in groups" :key="g.metadata.name" :value="g.metadata.name">
-            {{ g.spec.displayName }}
-          </option>
-        </select>
+          <select
+            :data-edit-field="`groupName-${original.metadata.name}`"
+            :value="editingValue"
+            class=":uno: text-sm text-foreground pl-2 pr-7 appearance-none outline-none border-0 bg-transparent h-full min-w-0 w-full"
+            @change="
+              (e) => {
+                editingValue = (e.target as HTMLSelectElement).value;
+                commit(original, 'groupName');
+              }
+            "
+            @keydown.esc="cancel"
+          >
+            <option value="">无分组</option>
+            <option v-for="g in groups" :key="g.metadata.name" :value="g.metadata.name">
+              {{ g.spec.displayName }}
+            </option>
+          </select>
+          <IconArrowDownLine
+            class=":uno: text-foreground-muted h-4 w-4 pointer-events-none right-2 absolute"
+            aria-hidden="true"
+          />
+        </div>
       </div>
       <div
         v-else

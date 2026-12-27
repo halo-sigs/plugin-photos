@@ -75,7 +75,7 @@ const onAttachmentsSelect = async (attachments: AttachmentLike[]) => {
 };
 </script>
 <template>
-  <VDropdown v-if="utils.permission.has(['plugin:photos:manage'])">
+  <VDropdown v-if="utils.permission.has(['plugin:photos:manage'])" placement="bottom-end" :distance="4">
     <VButton color="primary">
       <template #icon>
         <IconAddCircle />
