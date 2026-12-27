@@ -203,7 +203,7 @@ const handleTagsPopoverChange = (photo: Photo, shown: boolean) => {
             :data-edit-field="`groupName-${original.metadata.name}`"
             :value="editingValue"
             aria-label="选择分组"
-            class=":uno: text-sm text-foreground pl-2 pr-7 appearance-none outline-none border-0 rounded-md bg-surface h-full min-w-0 w-full"
+            class=":uno: text-sm text-foreground py-0 pl-2 pr-7 appearance-none outline-none border-0 rounded-md bg-surface h-full min-w-0 w-full bg-none"
             @change="
               (e) => {
                 editingValue = (e.target as HTMLSelectElement).value;
@@ -357,3 +357,10 @@ const handleTagsPopoverChange = (photo: Photo, shown: boolean) => {
     </template>
   </VTable>
 </template>
+<style scoped>
+[data-inline-edit="groupName"] select {
+  background-image: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+</style>
