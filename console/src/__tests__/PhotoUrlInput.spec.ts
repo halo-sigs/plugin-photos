@@ -7,7 +7,8 @@ import { formKit, photos } from "./fixtures";
 
 const imageUrl = photos[0]!.spec.url;
 
-function mountForm(value = imageUrl) {
+function mountForm(value = imageUrl, informationOnly = true) {
+  localStorage.setItem("plugin:photos:informationOnly", String(informationOnly));
   const onSubmit = vi.fn();
   const wrapper = mount(
     defineComponent({

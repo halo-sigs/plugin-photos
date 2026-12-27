@@ -90,13 +90,13 @@ async function onSubmit() {
       );
     }
 
-    Toast.success(`成功导入 ${items.length} 张照片`);
+    Toast.success(`成功导入 ${items.length} 张图片`);
     queryClient.invalidateQueries({ queryKey: [QK_PHOTOS] });
     queryClient.invalidateQueries({ queryKey: [QK_PHOTO_GROUPS] });
     queryClient.invalidateQueries({ queryKey: [QK_PHOTO_TAGS] });
     modal.value?.close();
   } catch {
-    Toast.error("部分照片导入失败，请重试");
+    Toast.error("部分图片导入失败，请重试");
   } finally {
     isSubmitting.value = false;
   }
@@ -120,7 +120,7 @@ async function onSubmit() {
     <template #footer>
       <VSpace>
         <VButton color="primary" :loading="isSubmitting" @click="onSubmit">添加</VButton>
-        <VButton @click="modal?.close()">关闭</VButton>
+        <VButton @click="modal?.close()">取消</VButton>
       </VSpace>
     </template>
   </VModal>

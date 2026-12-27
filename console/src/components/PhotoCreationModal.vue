@@ -9,6 +9,10 @@ import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { ref } from "vue";
 import PhotoForm from "./PhotoForm.vue";
 
+const props = defineProps<{
+  defaultGroup?: string;
+}>();
+
 const emit = defineEmits<{
   (event: "close"): void;
 }>();
@@ -54,12 +58,19 @@ function onSubmit(data: PhotoFormState) {
 
 <template>
   <VModal ref="modal" :width="800" title="添加图片" @close="emit('close')">
-    <PhotoForm @submit="onSubmit" />
+    <PhotoForm
+      :form-state="{
+        url: '',
+        displayName: '',
+        groupName: props.defaultGroup || '',
+      }"
+      @submit="onSubmit"
+    />
     <template #footer>
       <VSpace>
         <!-- @vue-ignore -->
         <VButton color="primary" :loading="isPending" @click="$formkit.submit('photo-form')">保存</VButton>
-        <VButton @click="modal?.close()">关闭</VButton>
+        <VButton @click="modal?.close()">取消</VButton>
       </VSpace>
     </template>
   </VModal>

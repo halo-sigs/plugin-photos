@@ -92,7 +92,11 @@ const onAttachmentsSelect = async (attachments: AttachmentLike[]) => {
 
   <PhotoUploadModal v-if="uploadModalVisible" :default-group="defaultGroup" @close="onUploadModalClose" />
 
-  <PhotoCreationModal v-if="photoCreationModalVisible" @close="photoCreationModalVisible = false" />
+  <PhotoCreationModal
+    v-if="photoCreationModalVisible"
+    :default-group="defaultGroup"
+    @close="photoCreationModalVisible = false"
+  />
 
   <AttachmentSelectorModal
     v-if="attachmentModalVisible"

@@ -60,13 +60,13 @@ function viewButton(wrapper: VueWrapper, value: string) {
 }
 
 describe("PhotoList view modes", () => {
-  it("defaults to information mode without creating gallery images", async () => {
+  it("defaults to grid view with thumbnails and page header actions", async () => {
     const { wrapper } = await mountView();
-    expect(viewButton(wrapper, "information").attributes("data-state")).toBe("checked");
-    expect(wrapper.findComponent(PhotoTable).exists()).toBe(true);
-    expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(false);
-    expect(wrapper.findAll("img")).toHaveLength(0);
-    expect(utils.attachment.getThumbnailUrl).not.toHaveBeenCalled();
+    expect(viewButton(wrapper, "grid").attributes("data-state")).toBe("checked");
+    expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(true);
+    expect(wrapper.findComponent(PhotoTable).exists()).toBe(false);
+    expect(wrapper.findAll("img")).toHaveLength(photos.length);
+    expect(utils.attachment.getThumbnailUrl).toHaveBeenCalled();
     expect(listPhotos).toHaveBeenCalledWith(expect.objectContaining({ page: 1, size: 60 }));
     expect(wrapper.get("[data-page-header-actions]").text()).toContain("新增");
     expect(wrapper.get("[data-page-header-actions]").text()).toContain("跳转到前台");
@@ -75,12 +75,6 @@ describe("PhotoList view modes", () => {
 
   it("switches between grid, list and information modes and persists the choice", async () => {
     const { wrapper } = await mountView();
-
-    await viewButton(wrapper, "grid").trigger("click");
-    expect(wrapper.findComponent(PhotoGridItem).exists()).toBe(true);
-    expect(wrapper.findAll("img")).toHaveLength(photos.length);
-    expect(localStorage.getItem("plugin:photos:informationOnly")).toBe("false");
-    expect(localStorage.getItem("plugin:photos:viewMode")).toBe("grid");
 
     await viewButton(wrapper, "information").trigger("click");
     expect(wrapper.findComponent(PhotoTable).exists()).toBe(true);
@@ -120,8 +114,9 @@ describe("PhotoList view modes", () => {
     expect(localStorage.getItem("plugin:photos:viewMode")).toBe("grid");
   });
 
-  it("shows batch actions in the action bar after selecting rows", async () => {
-    const { wrapper } = await mountView();
+  it("shows batch actions in the action bar after selecting rows and clears selection on route filter changes", async () => {
+    localStorage.setItem("plugin:photos:informationOnly", "true");
+    const { wrapper, router } = await mountView();
 
     expect(wrapper.find("[data-action-bar]").exists()).toBe(false);
 
@@ -130,6 +125,7 @@ describe("PhotoList view modes", () => {
     expect(actionBar.get("[data-action-bar-count]").text()).toBe("1");
     expect(actionBar.text()).toContain("删除");
     expect(actionBar.text()).toContain("移动到分组");
+    expect(actionBar.text()).toContain("未分组");
     expect(actionBar.text()).toContain("添加标签");
     expect(actionBar.text()).toContain("重新读取 EXIF");
     expect(actionBar.text()).not.toContain("取消选择");
@@ -137,11 +133,14 @@ describe("PhotoList view modes", () => {
     await actionBar.get("[data-action-bar-toggle]").trigger("click");
     expect(wrapper.get("[data-action-bar-count]").text()).toBe(String(photos.length));
 
-    await actionBar.get("[data-action-bar-close]").trigger("click");
+    await router.replace({ path: "/photos", query: { group: "__ungrouped__" } });
+    await flushPromises();
     expect(wrapper.find("[data-action-bar]").exists()).toBe(false);
   });
 
-  it("previews only the selected photo and removes it when closed", async () => {
+  it("previews only the selected photo in information mode and removes it when closed", async () => {
+    localStorage.setItem("plugin:photos:informationOnly", "true");
+    vi.mocked(utils.attachment.getThumbnailUrl).mockClear();
     const { wrapper } = await mountView();
     const row = wrapper.get("tbody tr:nth-child(2)");
     await row
@@ -154,11 +153,12 @@ describe("PhotoList view modes", () => {
     expect(wrapper.get("[role=dialog]").attributes("aria-label")).toBe("海边落日");
     expect(utils.attachment.getThumbnailUrl).not.toHaveBeenCalled();
 
-    await wrapper.get("[role=dialog] button").trigger("click");
+    await wrapper.get("[role=dialog] [data-modal-close]").trigger("click");
     expect(wrapper.findAll("img")).toHaveLength(0);
   });
 
-  it("opens the real editing form without automatically previewing the photo", async () => {
+  it("opens the real editing form in information mode and keeps prev/next bounded without closing", async () => {
+    localStorage.setItem("plugin:photos:informationOnly", "true");
     const { wrapper } = await mountView();
     await wrapper
       .get("tbody tr")
@@ -169,6 +169,21 @@ describe("PhotoList view modes", () => {
     expect(wrapper.get("input[name=url]").element).toHaveProperty("value", photos[0]!.spec.url);
     expect(wrapper.findAll("img")).toHaveLength(0);
 
+    const navActions = wrapper.get("[data-modal-actions]").findAll("span");
+    const prevAction = navActions[0]!;
+    const nextAction = navActions[2]!;
+
+    await prevAction.trigger("click");
+    expect(wrapper.find("input[name=url]").exists()).toBe(true);
+
+    await nextAction.trigger("click");
+    await flushPromises();
+    expect(wrapper.get("input[name=url]").element).toHaveProperty("value", photos[1]!.spec.url);
+
+    await prevAction.trigger("click");
+    await flushPromises();
+    expect(wrapper.get("input[name=url]").element).toHaveProperty("value", photos[0]!.spec.url);
+
     await wrapper
       .findAll("button")
       .find((button) => button.text() === "预览图片")!
@@ -178,7 +193,9 @@ describe("PhotoList view modes", () => {
     expect(wrapper.get("img").attributes("src")).toBe(photos[0]!.spec.url);
   });
 
-  it("keeps pagination and filters from creating image elements", async () => {
+  it("keeps pagination and filters from creating image elements in information mode", async () => {
+    localStorage.setItem("plugin:photos:informationOnly", "true");
+    vi.mocked(utils.attachment.getThumbnailUrl).mockClear();
     const { wrapper, router } = await mountView();
     await router.replace({ path: "/photos", query: { page: "2" } });
     await vi.waitFor(() => expect(listPhotos).toHaveBeenCalledWith(expect.objectContaining({ page: "2" })));

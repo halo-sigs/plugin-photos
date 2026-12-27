@@ -12,6 +12,7 @@ import { usePhotoPreferences, type PhotoViewMode } from "@/composables/usePhotoP
 import { usePhotoSelection } from "@/composables/usePhotoSelection";
 import { QK_PHOTOS, usePhotosFetch } from "@/composables/usePhotosFetch";
 import { QK_PHOTO_TAGS, usePhotoTags } from "@/composables/usePhotoTags";
+import { formatPhotoDisplayName } from "@/utils/photo";
 import {
   Dialog,
   IconAddCircle,
@@ -29,6 +30,7 @@ import {
   VButton,
   VCard,
   VDropdown,
+  VDropdownDivider,
   VDropdownItem,
   VEmpty,
   VFilterDropdown,
@@ -43,6 +45,7 @@ import {
 } from "@halo-dev/components";
 import { utils } from "@halo-dev/ui-shared";
 import { useQueryClient } from "@tanstack/vue-query";
+import { useEventListener } from "@vueuse/core";
 import { useRouteQuery } from "@vueuse/router";
 import { cloneDeep } from "es-toolkit";
 import { computed, defineAsyncComponent, markRaw, ref, shallowRef, watch } from "vue";
@@ -145,34 +148,93 @@ const { selectedPhotos, selectedCount, isSelected, toggle, setAll, clear } = use
 );
 
 // ==================== Batch operations ====================
-const { isBatchOperating, runWithConcurrency } = useBatchOperations();
+const { isBatchOperating, batchProgress, runWithConcurrency } = useBatchOperations();
 
 // ==================== Photo navigation ====================
+const selectedPhotoIndex = computed(() => {
+  if (!photos.value?.items?.length || !selectedPhoto.value) {
+    return -1;
+  }
+  return photos.value.items.findIndex((photo) => photo.metadata.name === selectedPhoto.value?.metadata.name);
+});
+
+const hasPreviousPhoto = computed(() => selectedPhotoIndex.value > 0);
+const hasNextPhoto = computed(() => {
+  const total = photos.value?.items?.length || 0;
+  return selectedPhotoIndex.value >= 0 && selectedPhotoIndex.value < total - 1;
+});
+
 const handleSelectPrevious = () => {
-  if (!photos.value) return;
-  const currentIndex = photos.value.items.findIndex(
-    (photo) => photo.metadata.name === selectedPhoto.value?.metadata.name,
-  );
-  if (currentIndex > 0) {
-    selectedPhoto.value = photos.value.items[currentIndex - 1];
-    return;
-  }
-  if (currentIndex <= 0) {
-    selectedPhoto.value = undefined;
-  }
+  if (!photos.value?.items || !hasPreviousPhoto.value) return;
+  selectedPhoto.value = photos.value.items[selectedPhotoIndex.value - 1];
 };
 
 const handleSelectNext = () => {
-  if (!photos.value) return;
-  if (!selectedPhoto.value) {
-    selectedPhoto.value = photos.value.items[0];
+  if (!photos.value?.items || !hasNextPhoto.value) return;
+  selectedPhoto.value = photos.value.items[selectedPhotoIndex.value + 1];
+};
+
+useEventListener(window, "keydown", (event: KeyboardEvent) => {
+  if (!editingModal.value || !selectedPhoto.value || previewPhoto.value) {
     return;
   }
-  const currentIndex = photos.value.items.findIndex(
-    (photo) => photo.metadata.name === selectedPhoto.value?.metadata.name,
-  );
-  if (currentIndex !== photos.value.items.length - 1) {
-    selectedPhoto.value = photos.value.items[currentIndex + 1];
+  const target = event.target as HTMLElement | null;
+  if (
+    target &&
+    (target.tagName === "INPUT" ||
+      target.tagName === "TEXTAREA" ||
+      target.tagName === "SELECT" ||
+      target.isContentEditable)
+  ) {
+    return;
+  }
+  if (event.key === "ArrowLeft" && hasPreviousPhoto.value) {
+    event.preventDefault();
+    handleSelectPrevious();
+  } else if (event.key === "ArrowRight" && hasNextPhoto.value) {
+    event.preventDefault();
+    handleSelectNext();
+  }
+});
+
+// ==================== Single-item handlers ====================
+const handleDeletePhoto = (photo: Photo, withAttachment: boolean = false) => {
+  const name = formatPhotoDisplayName(photo.spec.displayName);
+  const title = withAttachment ? `是否确认删除图片「${name}」及其附件？` : `是否确认删除图片「${name}」？`;
+  Dialog.warning({
+    title,
+    description: "删除之后将无法恢复。",
+    confirmType: "danger",
+    onConfirm: async () => {
+      try {
+        await photosConsoleApiClient.photo.deletePhoto({
+          name: photo.metadata.name,
+          withAttachment,
+        });
+        Toast.success("删除图片成功");
+        if (selectedPhoto.value?.metadata.name === photo.metadata.name) {
+          onEditingModalClose();
+        }
+        refetchAll();
+      } catch {
+        Toast.error("删除图片失败，请重试");
+      }
+    },
+  });
+};
+
+const handleReextractExif = async (photo: Photo) => {
+  try {
+    const { data } = await photosConsoleApiClient.photo.reextractExif({
+      name: photo.metadata.name,
+    });
+    if (selectedPhoto.value?.metadata.name === photo.metadata.name && data) {
+      selectedPhoto.value = data;
+    }
+    Toast.success("已重新读取 EXIF 信息");
+    refetchAll();
+  } catch {
+    Toast.error("EXIF 读取失败，请重试");
   }
 };
 
@@ -207,34 +269,31 @@ const handleDeleteInBatch = (withAttachment: boolean = false) => {
   });
 };
 
-const batchMoveGroup = shallowRef("");
-
-const handleBatchMoveGroup = async () => {
-  if (!batchMoveGroup.value) return;
+const handleBatchMoveGroup = async (targetGroup: string) => {
   const items = Array.from(selectedPhotos.value);
+  if (!items.length) return;
   isBatchOperating.value = true;
   try {
     await runWithConcurrency(items, (photo) => {
       const update = cloneDeep(photo);
-      update.spec.groupName = batchMoveGroup.value;
+      update.spec.groupName = targetGroup;
       return photosCoreApiClient.photo.updatePhoto({
         name: photo.metadata.name,
         photo: update,
       });
     });
-    Toast.success(`已移动 ${items.length} 张图片到目标分组`);
+    Toast.success(targetGroup ? `已移动 ${items.length} 张图片到目标分组` : `已将 ${items.length} 张图片移至未分组`);
     clear();
   } catch {
     Toast.error("部分图片移动失败，请重试");
   } finally {
     isBatchOperating.value = false;
-    batchMoveGroup.value = "";
     refetchAll();
   }
 };
 
 const batchTags = ref<string[]>([]);
-const handleBatchAddTags = async () => {
+const handleBatchAddTags = async (hide?: () => void) => {
   if (!batchTags.value.length) return;
   const items = Array.from(selectedPhotos.value);
   isBatchOperating.value = true;
@@ -250,6 +309,7 @@ const handleBatchAddTags = async () => {
       });
     });
     Toast.success(`已为 ${items.length} 张图片添加标签`);
+    hide?.();
     clear();
   } catch {
     Toast.error("部分标签添加失败，请重试");
@@ -281,12 +341,17 @@ const handleBatchReextractExif = async () => {
 
 function handleClearFilters() {
   keyword.value = "";
-  tagFilter.value = "";
+  tagFilter.value = undefined;
   selectedSort.value = undefined;
 }
 
 watch([keyword, tagFilter, selectedSort, selectedGroup], () => {
   page.value = 1;
+  clear();
+});
+
+watch(page, () => {
+  clear();
 });
 
 // ==================== Refetch helpers ====================
@@ -374,6 +439,13 @@ function onUploadModalClose() {
             </template>
 
             <template #batchActions>
+              <span
+                v-if="isBatchOperating && batchProgress.total > 0"
+                aria-live="polite"
+                class=":uno: text-xs text-foreground-secondary px-2 whitespace-nowrap tabular-nums"
+              >
+                正在处理 {{ batchProgress.current }} / {{ batchProgress.total }}…
+              </span>
               <VDropdown placement="top">
                 <VButton color="danger" variant="ghost" :disabled="isBatchOperating">
                   <template #icon>
@@ -400,13 +472,12 @@ function onUploadModalClose() {
                   </span>
                 </VButton>
                 <template #popper>
+                  <VDropdownItem @click="handleBatchMoveGroup('')"> 未分组 </VDropdownItem>
+                  <VDropdownDivider v-if="groups?.length" />
                   <VDropdownItem
                     v-for="g in groups"
                     :key="g.metadata.name"
-                    @click="
-                      batchMoveGroup = g.metadata.name;
-                      handleBatchMoveGroup();
-                    "
+                    @click="handleBatchMoveGroup(g.metadata.name)"
                   >
                     {{ g.spec.displayName }}
                   </VDropdownItem>
@@ -422,7 +493,7 @@ function onUploadModalClose() {
                     <IconArrowUpLine class=":uno: opacity-70 h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </VButton>
-                <template #popper>
+                <template #popper="{ hide }">
                   <div class=":uno: p-2 min-w-[200px]">
                     <FormKit
                       v-model="batchTags"
@@ -433,7 +504,15 @@ function onUploadModalClose() {
                       :options="tagOptions"
                       placeholder="输入标签"
                     />
-                    <VButton color="primary" class=":uno: mt-2 w-full" @click="handleBatchAddTags"> 确认添加 </VButton>
+                    <VButton
+                      color="primary"
+                      class=":uno: mt-2 w-full"
+                      :disabled="!batchTags.length || isBatchOperating"
+                      :loading="isBatchOperating"
+                      @click="handleBatchAddTags(hide)"
+                    >
+                      确认添加
+                    </VButton>
                   </div>
                 </template>
               </VDropdown>
@@ -486,8 +565,9 @@ function onUploadModalClose() {
               <template #actions>
                 <VSpace>
                   <VButton @click="() => refetch()">刷新</VButton>
+                  <VButton v-if="hasActiveFilters" color="primary" @click="handleClearFilters"> 清除筛选 </VButton>
                   <VButton
-                    v-if="utils.permission.has(['plugin:photos:manage'])"
+                    v-else-if="utils.permission.has(['plugin:photos:manage'])"
                     color="primary"
                     @click="uploadModal = true"
                   >
@@ -526,6 +606,8 @@ function onUploadModalClose() {
             @toggle-select="toggle"
             @open-edit="handleOpenEditingModal"
             @preview="previewPhoto = $event"
+            @delete="handleDeletePhoto"
+            @reextract-exif="handleReextractExif"
           />
         </div>
 
@@ -544,7 +626,7 @@ function onUploadModalClose() {
   <PhotoPreviewModal
     v-if="previewPhoto"
     :url="previewPhoto.spec.url"
-    :title="previewPhoto.spec.displayName"
+    :title="formatPhotoDisplayName(previewPhoto.spec.displayName)"
     @close="previewPhoto = undefined"
   />
 

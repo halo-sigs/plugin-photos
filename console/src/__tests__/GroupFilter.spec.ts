@@ -107,6 +107,32 @@ describe("GroupFilter", () => {
     expect(router.currentRoute.value.query.group).toBeUndefined();
   });
 
+  it("resets selectedGroup to all when deleting the currently selected group", async () => {
+    const { Dialog } = await import("@halo-dev/components");
+    const deletePhotoGroup = vi.mocked(photosConsoleApiClient.group.deletePhotoGroup);
+    deletePhotoGroup.mockResolvedValue({} as never);
+    vi.mocked(Dialog.warning).mockImplementation((options) => {
+      void options?.onConfirm?.();
+      return undefined;
+    });
+
+    const { wrapper, router } = await mountGroupFilter();
+    await tab(wrapper, "自然").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.group).toBe("nature");
+
+    const deleteOnlyBtn = wrapper.findAll("button").find((b) => b.text().includes("仅删除分组（图片变为未分组）"))!;
+    await deleteOnlyBtn.trigger("click");
+    await flushPromises();
+
+    expect(deletePhotoGroup).toHaveBeenCalledWith({
+      name: "nature",
+      deletePhotos: false,
+      withAttachment: false,
+    });
+    expect(router.currentRoute.value.query.group).toBeUndefined();
+  });
+
   it("hides creation and group management controls without manage permission", async () => {
     vi.mocked(utils.permission.has).mockReturnValue(false);
     try {

@@ -17,7 +17,8 @@ import {
 } from "@halo-dev/components";
 import { utils } from "@halo-dev/ui-shared";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, defineAsyncComponent, ref } from "vue";
+import { useResizeObserver } from "@vueuse/core";
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import GroupFilterItem from "./GroupFilterItem.vue";
 
 const GroupEditingModal = defineAsyncComponent(() => import("@/components/GroupEditingModal.vue"));
@@ -50,6 +51,30 @@ const editingModalVisible = ref(false);
 const creationModalVisible = ref(false);
 const updateGroup = ref<PhotoGroup>();
 
+const tabsContainer = useTemplateRef<HTMLElement>("tabsContainer");
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+
+function updateScrollHints() {
+  const el = tabsContainer.value;
+  if (!el) return;
+  canScrollLeft.value = el.scrollLeft > 2;
+  canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+}
+
+useResizeObserver(tabsContainer, updateScrollHints);
+
+watch(
+  () => groups.value?.length,
+  () => {
+    nextTick(updateScrollHints);
+  },
+);
+
+onMounted(() => {
+  nextTick(updateScrollHints);
+});
+
 function handleOpenGroupModal(group: PhotoGroup) {
   updateGroup.value = group;
   editingModalVisible.value = true;
@@ -79,6 +104,9 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
         deletePhotos,
         withAttachment,
       });
+      if (selectedGroup.value === group.metadata.name) {
+        selectedGroup.value = ALL_GROUPS;
+      }
       queryClient.invalidateQueries({ queryKey: [QK_PHOTO_GROUPS] });
       queryClient.invalidateQueries({ queryKey: [QK_PHOTOS] });
       queryClient.invalidateQueries({ queryKey: [QK_PHOTO_TAGS] });
@@ -89,70 +117,84 @@ const handleDeleteGroup = async (group: PhotoGroup, deletePhotos: boolean, withA
 </script>
 <template>
   <div class=":uno: rounded-t-base flex h-11 min-w-0 w-full items-stretch overflow-hidden">
-    <div
-      data-group-tabs
-      :class="':uno: flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden'"
-      role="group"
-      aria-label="按分组筛选"
-    >
-      <GroupFilterItem
-        :selected="selectedGroup === ALL_GROUPS"
-        displayName="全部"
-        :count="allCount"
-        @select="selectedGroup = ALL_GROUPS"
+    <div class=":uno: flex flex-1 min-w-0 items-stretch relative overflow-hidden">
+      <div
+        v-if="canScrollLeft"
+        aria-hidden="true"
+        class=":uno: w-6 pointer-events-none inset-y-0 left-0 absolute z-10 from-surface to-transparent bg-gradient-to-r"
       />
-
-      <GroupFilterItem
-        :selected="selectedGroup === UNGROUPED"
-        displayName="未分组"
-        :count="ungroupedCount || 0"
-        @select="selectedGroup = UNGROUPED"
-      />
-
-      <GroupFilterItem
-        v-for="group in groups"
-        :key="group.metadata.name"
-        :selected="selectedGroup === group.metadata.name"
-        :display-name="group.spec.displayName"
-        :count="group.status?.photoCount || 0"
-        @select="selectedGroup = group.metadata.name"
+      <div
+        ref="tabsContainer"
+        data-group-tabs
+        class=":uno: flex flex-1 min-w-0 items-stretch overflow-x-auto overflow-y-hidden"
+        role="group"
+        aria-label="按分组筛选"
+        @scroll.passive="updateScrollHints"
       >
-        <VStatusDot v-if="group.metadata.deletionTimestamp" class=":uno: ml-0.5" state="warning" animate />
-        <template #actions>
-          <div
-            v-if="utils.permission.has(['plugin:photos:manage'])"
-            data-group-actions
-            class=":uno: inline-flex items-center"
-          >
-            <VDropdown placement="bottom-end" :distance="4">
-              <button
-                type="button"
-                :aria-label="`管理分组 ${group.spec.displayName}`"
-                class=":uno: text-foreground-muted ml-0.5 outline-none border-0 rounded-md bg-transparent shrink-0 inline-grid h-6 w-6 transition place-items-center hover:text-foreground hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
-              >
-                <IconMore class=":uno: h-4 w-4" />
-              </button>
-              <template #popper>
-                <VDropdownItem @click="handleOpenGroupModal(group)">修改</VDropdownItem>
-                <VDropdown>
-                  <VDropdownItem type="danger">删除</VDropdownItem>
-                  <template #popper>
-                    <VDropdownItem type="danger" @click="handleDeleteGroup(group, false, false)">
-                      仅删除分组（图片变为未分组）
-                    </VDropdownItem>
-                    <VDropdownItem type="danger" @click="handleDeleteGroup(group, true, false)">
-                      删除分组及图片
-                    </VDropdownItem>
-                    <VDropdownItem type="danger" @click="handleDeleteGroup(group, true, true)">
-                      删除分组、图片及附件
-                    </VDropdownItem>
-                  </template>
-                </VDropdown>
-              </template>
-            </VDropdown>
-          </div>
-        </template>
-      </GroupFilterItem>
+        <GroupFilterItem
+          :selected="selectedGroup === ALL_GROUPS"
+          displayName="全部"
+          :count="allCount"
+          @select="selectedGroup = ALL_GROUPS"
+        />
+
+        <GroupFilterItem
+          :selected="selectedGroup === UNGROUPED"
+          displayName="未分组"
+          :count="ungroupedCount || 0"
+          @select="selectedGroup = UNGROUPED"
+        />
+
+        <GroupFilterItem
+          v-for="group in groups"
+          :key="group.metadata.name"
+          :selected="selectedGroup === group.metadata.name"
+          :display-name="group.spec.displayName"
+          :count="group.status?.photoCount || 0"
+          @select="selectedGroup = group.metadata.name"
+        >
+          <VStatusDot v-if="group.metadata.deletionTimestamp" class=":uno: ml-0.5" state="warning" animate />
+          <template #actions>
+            <div
+              v-if="utils.permission.has(['plugin:photos:manage'])"
+              data-group-actions
+              class=":uno: inline-flex items-center"
+            >
+              <VDropdown placement="bottom-end" :distance="4">
+                <button
+                  type="button"
+                  :aria-label="`管理分组 ${group.spec.displayName}`"
+                  class=":uno: hover:bg-surface-active text-foreground-muted outline-none border-0 rounded-md bg-transparent shrink-0 inline-grid h-6 w-6 transition-colors place-items-center hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+                >
+                  <IconMore class=":uno: h-4 w-4" aria-hidden="true" />
+                </button>
+                <template #popper>
+                  <VDropdownItem @click="handleOpenGroupModal(group)">修改</VDropdownItem>
+                  <VDropdown>
+                    <VDropdownItem type="danger">删除</VDropdownItem>
+                    <template #popper>
+                      <VDropdownItem type="danger" @click="handleDeleteGroup(group, false, false)">
+                        仅删除分组（图片变为未分组）
+                      </VDropdownItem>
+                      <VDropdownItem type="danger" @click="handleDeleteGroup(group, true, false)">
+                        删除分组及图片
+                      </VDropdownItem>
+                      <VDropdownItem type="danger" @click="handleDeleteGroup(group, true, true)">
+                        删除分组、图片及附件
+                      </VDropdownItem>
+                    </template>
+                  </VDropdown>
+                </template>
+              </VDropdown>
+            </div>
+          </template>
+        </GroupFilterItem>
+      </div>
+      <div
+        v-if="canScrollRight"
+        aria-hidden="true"
+        class=":uno: w-6 pointer-events-none inset-y-0 right-0 absolute z-10 from-surface to-transparent bg-gradient-to-l"
+      />
     </div>
 
     <div
