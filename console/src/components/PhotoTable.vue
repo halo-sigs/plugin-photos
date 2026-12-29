@@ -274,13 +274,13 @@ const handleTagsPopoverChange = (photo: Photo, shown: boolean) => {
             v-for="tag in (original.spec.tags || []).slice(0, 2)"
             :key="tag"
             color="primary"
-            size="xs"
+            size="md"
             variant="soft"
             :max-width="'88px'"
           >
             {{ tag }}
           </VTag>
-          <VTag v-if="(original.spec.tags || []).length > 2" size="xs" variant="soft">
+          <VTag v-if="(original.spec.tags || []).length > 2" size="md" variant="soft">
             +{{ original.spec.tags!.length - 2 }}
           </VTag>
           <span v-if="!original.spec.tags?.length" class=":uno: text-foreground-subtle">-</span>
@@ -319,13 +319,13 @@ const handleTagsPopoverChange = (photo: Photo, shown: boolean) => {
           v-for="tag in (original.spec.tags || []).slice(0, 2)"
           :key="tag"
           color="primary"
-          size="xs"
+          size="md"
           variant="soft"
           :max-width="'88px'"
         >
           {{ tag }}
         </VTag>
-        <VTag v-if="(original.spec.tags || []).length > 2" size="xs" variant="soft">
+        <VTag v-if="(original.spec.tags || []).length > 2" size="md" variant="soft">
           +{{ original.spec.tags!.length - 2 }}
         </VTag>
         <span v-if="!original.spec.tags?.length" class=":uno: text-foreground-subtle">-</span>
