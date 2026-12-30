@@ -73,6 +73,17 @@ describe("PhotoList view modes", () => {
     expect(wrapper.get("[data-list-toolbar]").text()).not.toContain("新增");
   });
 
+  it("falls back to the original image when a grid thumbnail fails", async () => {
+    const { wrapper } = await mountView();
+    const image = wrapper.get("img");
+    expect(image.attributes("src")).toBe(`${photos[0]!.spec.url}?width=400`);
+
+    await image.trigger("error");
+
+    expect(utils.attachment.handleThumbnailError).toHaveBeenCalledWith(expect.any(Event), photos[0]!.spec.url);
+    expect(image.attributes("src")).toBe(photos[0]!.spec.url);
+  });
+
   it("switches between grid, list and information modes and persists the choice", async () => {
     const { wrapper } = await mountView();
 

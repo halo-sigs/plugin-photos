@@ -49,6 +49,16 @@ describe("PhotoTable", () => {
     expect(wrapper.findAll("img")).toHaveLength(photos.length);
   });
 
+  it("falls back to the original image when a table thumbnail fails", async () => {
+    const wrapper = mountTable(false);
+    const image = wrapper.get("img");
+
+    await image.trigger("error");
+
+    expect(utils.attachment.handleThumbnailError).toHaveBeenCalledWith(expect.any(Event), photos[0]!.spec.url);
+    expect(image.attributes("src")).toBe(photos[0]!.spec.url);
+  });
+
   it("renders visible edit boundaries for inline name and group editing", async () => {
     const wrapper = mountTable();
     const row = wrapper.get("tbody tr:nth-child(2)");
