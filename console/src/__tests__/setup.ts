@@ -197,7 +197,16 @@ vi.mock("@halo-dev/components", () => {
 
 vi.mock("@halo-dev/ui-shared", () => ({
   utils: {
-    attachment: { getThumbnailUrl: vi.fn((url: string) => `${url}?width=400`) },
+    attachment: {
+      getThumbnailUrl: vi.fn((url: string) => `${url}?width=400`),
+      handleThumbnailError: vi.fn((event: Event, originalUrl: string) => {
+        const target = event.target as HTMLImageElement | null;
+        if (!target || target.getAttribute("src") === originalUrl) {
+          return;
+        }
+        target.src = originalUrl;
+      }),
+    },
     permission: { has: vi.fn(() => true) },
     date: { format: (value?: string) => value || "-" },
   },

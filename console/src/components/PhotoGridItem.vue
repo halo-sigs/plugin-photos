@@ -48,6 +48,7 @@ function handleClick() {
         :key="photo.metadata.name"
         :alt="displayName"
         :src="utils.attachment.getThumbnailUrl(photo.spec.url, 'S')"
+        @error="utils.attachment.handleThumbnailError($event, photo.spec.url)"
         class=":uno: size-full transition-transform duration-300 object-cover group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         loading="lazy"
         decoding="async"

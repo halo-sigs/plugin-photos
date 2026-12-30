@@ -151,6 +151,7 @@ const handleTagsPopoverChange = (photo: Photo, shown: boolean) => {
         <img
           :alt="formatPhotoDisplayName(original.spec.displayName)"
           :src="utils.attachment.getThumbnailUrl(original.spec.url, 'S')"
+          @error="utils.attachment.handleThumbnailError($event, original.spec.url)"
           class=":uno: h-full w-full object-cover"
           loading="lazy"
         />
